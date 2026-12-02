@@ -163,9 +163,9 @@ export default function Countdown() {
   );
 }
 
-// Counts up from 1:39 PM Nov 30, 2026 (Toronto time); keeps running across countdown restarts.
+// Counts up from 1:39 PM Nov 29, 2026 (Toronto time); keeps running across countdown restarts.
 // The run from Nov 8 set the PR of 13 days.
-const SINCE_START = new Date("2026-11-30T13:39:52-05:00").getTime();
+const SINCE_START = new Date("2026-11-29T13:39:52-05:00").getTime();
 const PR_DAYS = 13;
 
 function SinceRestart() {
@@ -184,7 +184,7 @@ function SinceRestart() {
   return (
     <div className={styles.since}>
       <span className={styles.label}>Stand on it</span>
-      <span className={styles.sinceValue} role="timer" aria-label="Time since November 30">{text}</span>
+      <span className={styles.sinceValue} role="timer" aria-label="Time since November 29">{text}</span>
       <span className={styles.label}>PR <strong>{PR_DAYS} days</strong></span>
     </div>
   );
