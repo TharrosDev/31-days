@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { readHistory, saveHistory } from "../../lib/storage";
+import { useDocumentTitle } from "../../lib/title";
 import styles from "./page.module.css";
 
 const formatDate = ms => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -31,14 +32,7 @@ export default function Completed() {
   const run = history?.[selected];
   const number = selected + 1;
 
-  useEffect(() => {
-    if (!run) return;
-    const title = "Run " + number + " · 31 days to tomorrow";
-    document.title = title;
-    // Next's metadata <title> can land after this effect; set it again once it has.
-    const id = window.setTimeout(() => (document.title = title), 500);
-    return () => window.clearTimeout(id);
-  }, [run, number]);
+  useDocumentTitle(run ? "Run " + number + " · 31 days to tomorrow" : null);
 
   function rate(score) {
     const next = history.map((entry, i) => (i === selected ? { ...entry, rating: score } : entry));

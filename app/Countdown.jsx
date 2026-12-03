@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { DURATION_MS, completeRun, getOrCreateDeadline, readHistory } from "../lib/storage";
+import { PR_DAYS, QUOTE, SINCE_START_ISO, SITE_TITLE, TOTAL_DAYS } from "../lib/config";
+import { useDocumentTitle } from "../lib/title";
 import styles from "./page.module.css";
 
-const TOTAL_DAYS = 31;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const SITE_TITLE = "31 days to tomorrow";
 
 const pad = value => String(value).padStart(2, "0");
 
@@ -78,10 +78,7 @@ export default function Countdown() {
     ? Math.min(TOTAL_DAYS - 1, Math.max(0, Math.floor((now - (deadline - DURATION_MS)) / DAY_MS)))
     : -1;
 
-  // Re-applied every tick: Next's metadata <title> can land after the first effect and overwrite it.
-  useEffect(() => {
-    if (ready) document.title = totalHours + "h " + pad(minutes) + "m · " + SITE_TITLE;
-  });
+  useDocumentTitle(ready ? totalHours + "h " + pad(minutes) + "m · " + SITE_TITLE : null);
 
   useEffect(() => {
     if (!ready) return;
@@ -154,7 +151,7 @@ export default function Countdown() {
         </div>
 
         <blockquote className={styles.quote}>
-          <span className={styles.quoteMark}>“</span>An idiot in motion goes farther than a genius at rest<span className={styles.quoteMark}>.”</span>
+          <span className={styles.quoteMark}>“</span>{QUOTE}<span className={styles.quoteMark}>.”</span>
         </blockquote>
 
         <SinceRestart />
@@ -163,10 +160,7 @@ export default function Countdown() {
   );
 }
 
-// Counts up from 1:39 PM Dec 1, 2026 (Toronto time); keeps running across countdown restarts.
-// The run from Nov 8 set the PR of 13 days.
-const SINCE_START = new Date("2026-12-01T13:39:52-05:00").getTime();
-const PR_DAYS = 13;
+const SINCE_START = new Date(SINCE_START_ISO).getTime();
 
 function SinceRestart() {
   const [text, setText] = useState("0d 00h 00m 00s");
