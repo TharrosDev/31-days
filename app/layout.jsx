@@ -1,8 +1,9 @@
-import { Archivo, JetBrains_Mono } from "next/font/google";
+import { Martian_Mono, Unbounded } from "next/font/google";
+import { WORLD_PREF } from "../lib/storage";
 import "./globals.css";
 
-const archivo = Archivo({ subsets: ["latin"], axes: ["wdth"], variable: "--font-archivo", display: "swap" });
-const mono = JetBrains_Mono({ subsets: ["latin"], variable: "--font-mono", display: "swap" });
+const unbounded = Unbounded({ subsets: ["latin"], variable: "--font-unbounded", display: "swap" });
+const martian = Martian_Mono({ subsets: ["latin"], axes: ["wdth"], variable: "--font-martian", display: "swap" });
 
 const description = "744 hours. One countdown. An idiot in motion goes farther than a genius at rest.";
 
@@ -18,13 +19,19 @@ export const viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#070707",
+  themeColor: "#07051a",
   colorScheme: "dark"
 };
 
+// Applies the saved world before first paint so its colours never flash; React leaves the attribute alone.
+const applyWorld = "try{var w=JSON.parse(localStorage.getItem(" + JSON.stringify(WORLD_PREF) + "));if(w==='desert'||w==='glacier')document.documentElement.dataset.world=w}catch(e){}";
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={archivo.variable + " " + mono.variable}>
+    <html lang="en" className={unbounded.variable + " " + martian.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: applyWorld }} />
+      </head>
       <body>{children}</body>
     </html>
   );

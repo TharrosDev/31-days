@@ -1,9 +1,11 @@
-/* Full-viewport frame: title bar, countdown + day track, footer band. Fits one screen on desktop. */
+/* Full-viewport frame over the sky: title bar, countdown + lunar track, footer over the ridges. Fits one screen on desktop. */
 .app {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  gap: clamp(24px, 4vh, 44px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(20px, 3.5vh, 40px);
   min-height: 100vh;
   min-height: 100svh;
   width: 100%;
@@ -15,15 +17,9 @@
     max(clamp(20px, 4vw, 56px), env(safe-area-inset-right))
     max(26px, env(safe-area-inset-bottom))
     max(clamp(20px, 4vw, 56px), env(safe-area-inset-left));
-  isolation: isolate;
 }
 
-.app > * {
-  position: relative;
-  z-index: 3;
-}
-
-/* Mono labels share one voice */
+/* Data labels share one voice */
 .label,
 .hoursLabel,
 .clockLabels,
@@ -32,9 +28,11 @@
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  font-stretch: 87.5%;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(4, 2, 20, 0.9), 0 0 3px rgba(4, 2, 20, 0.7);
 }
 
 .label strong,
@@ -51,58 +49,100 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
 }
 
 .top h1 {
   margin: 0;
-  font-size: clamp(15px, 1.4vw, 18px);
-  font-weight: 600;
-  font-stretch: 100%;
-  letter-spacing: -0.01em;
+  color: var(--ink-soft);
+  font-size: clamp(13px, 1.1vw, 15px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 1;
   white-space: nowrap;
 }
 
 .brandNum {
-  display: inline-block;
-  margin-right: 0.15em;
-  padding: 3px 6px 2px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 900;
-  font-stretch: 75%;
-  letter-spacing: -0.02em;
+  margin-right: 0.1em;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* Streak: completed 31-day runs, links to the completed page */
 .streak {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   flex-shrink: 0;
-  padding: 9px 14px;
+  padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
   text-decoration: none;
-  transition: color 0.3s var(--ease), border-color 0.3s var(--ease), background-color 0.3s var(--ease);
+  transition: color 0.4s var(--ease), border-color 0.4s var(--ease);
 }
 
 .streakDot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .streak:hover {
   color: var(--ink-soft);
-  border-color: rgba(255, 90, 31, 0.45);
-  background: rgba(255, 90, 31, 0.06);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.topRight {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+/* World picker: three planet swatches */
+.worlds {
+  display: flex;
+  gap: 2px;
+}
+
+.world {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.world::before {
+  content: "";
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--swatch) 40%, white), var(--swatch) 55%, color-mix(in srgb, var(--swatch) 45%, black));
+  box-shadow: 0 0 0 1px var(--line);
+  transition: box-shadow 0.4s var(--ease), transform 0.4s var(--ease);
+}
+
+.world:hover::before {
+  transform: scale(1.12);
+}
+
+.world[aria-pressed="true"]::before {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--accent);
+}
+
+.world:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.accent {
+  color: var(--accent) !important;
 }
 
 .streak:focus-visible {
@@ -110,44 +150,48 @@
   outline-offset: 3px;
 }
 
-/* Countdown */
+/* Countdown, set in front of the moon */
 .center {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(28px, 5vh, 56px);
+  gap: clamp(28px, 6vh, 64px);
 }
 
 .countdown {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(20px, 3.5vw, 56px);
+  gap: clamp(20px, 3vw, 48px);
 }
 
 .hoursNumber {
   display: block;
-  /* Sized by the shorter side so the number never pushes the footer off a laptop screen */
-  font-size: clamp(150px, min(30vw, 42vh), 440px);
-  font-weight: 900;
-  font-stretch: 68%;
-  letter-spacing: -0.035em;
-  line-height: 0.76;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: inherit;
+  /* Sized by the shorter side so the number never pushes the footer off a laptop screen; longer numbers shrink to fit */
+  font-size: clamp(64px, calc(min(22vw, 36vh) * 3 / max(3, var(--len, 3))), 360px);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 0.8;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
   color: var(--ink);
-  text-shadow: 0 0 80px rgba(255, 90, 31, 0.12);
+  text-shadow: 0 0.03em 0.25em rgba(4, 2, 20, 0.6);
 }
 
 .side {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-bottom: 0.4em;
+  padding-bottom: 0.2em;
 }
 
 .hoursLabel {
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--ink-soft);
 }
 
@@ -157,11 +201,13 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: clamp(30px, 3.6vw, 48px);
-  font-weight: 500;
+  font-size: clamp(28px, 3.2vw, 44px);
+  font-weight: 300;
+  font-stretch: 87.5%;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 18px rgba(4, 2, 20, 0.6);
 }
 
 .clockValue {
@@ -169,7 +215,12 @@
   color: var(--ink);
 }
 
-.clockSeconds {
+.clockPart {
+  display: inline-flex;
+  align-items: baseline;
+}
+
+.clockTick {
   color: var(--accent);
 }
 
@@ -179,22 +230,18 @@
 }
 
 .clockLabels {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
   font-size: 10px;
-  color: var(--muted);
 }
 
-.clockLabels span:last-child {
-  text-align: right;
-}
-
-/* 31-day track */
+/* 31-day lunar track: each day is the moon as it will look when that day ends */
 .progress {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: min(100%, 1100px);
+  gap: 14px;
+  width: min(100%, 1040px);
   margin: 0 auto;
 }
 
@@ -204,87 +251,388 @@
   gap: 16px;
 }
 
+/* Drag (or arrow keys) to preview the sky on any day */
 .dayTrack {
   display: grid;
   grid-template-columns: repeat(31, 1fr);
-  gap: 4px;
+  gap: 6px;
+  padding: 6px 0;
+  border-radius: 8px;
+  cursor: ew-resize;
+  touch-action: none;
+  user-select: none;
+}
+
+.dayTrack:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
 }
 
 .day {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  height: 34px;
-  padding-bottom: 5px;
-  border-radius: 3px;
-  background: rgba(242, 239, 233, 0.05);
-  transition: background-color 0.6s var(--ease);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.phase {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  overflow: visible;
+}
+
+.phase circle {
+  fill: rgba(6, 4, 22, 0.75);
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.phase path {
+  fill: rgba(206, 210, 255, 0.14);
+  transition: fill 0.8s var(--ease);
 }
 
 .dayNum {
-  color: var(--faint);
+  color: var(--muted);
+  text-shadow: 0 1px 6px rgba(4, 2, 20, 0.9);
   font-family: var(--mono);
   font-size: 9px;
+  font-stretch: 87.5%;
   font-variant-numeric: tabular-nums;
 }
 
-.day.isPast {
-  background: var(--ink-soft);
+.day.isPast .phase path {
+  fill: var(--ink-soft);
 }
 
 .day.isPast .dayNum {
-  color: var(--bg);
+  color: var(--ink-soft);
 }
 
-.day.isToday {
-  background: var(--accent);
-  box-shadow: 0 0 22px var(--accent-glow);
+.day.isToday .phase {
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+}
+
+.day.isToday .phase circle {
+  stroke: var(--accent);
+}
+
+.day.isToday .phase path {
+  fill: var(--accent);
 }
 
 .day.isToday .dayNum {
-  color: var(--bg);
+  color: var(--accent);
   font-weight: 700;
 }
 
-/* Footer band: quote, count-up */
+.day.isPreview .phase {
+  transform: scale(1.35);
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+}
+
+.day.isPreview .phase path {
+  fill: var(--ink);
+}
+
+/* Where the best attempt ended */
+.day.isGhost .phase circle {
+  stroke: var(--accent);
+  stroke-dasharray: 2 2.4;
+}
+
+.day.isGhost .dayNum {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.phase {
+  transition: transform 0.3s var(--ease);
+}
+
+/* Milestone and PR moments */
+.moment {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  z-index: 1;
+  margin: 0;
+  transform: translateX(-50%);
+  color: var(--accent);
+  font-size: clamp(14px, 1.4vw, 18px);
+  font-weight: 300;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-shadow: 0 1px 14px rgba(4, 2, 20, 0.9);
+  pointer-events: none;
+}
+
+.moment:empty {
+  display: none;
+}
+
+/* Footer over the near ridge: quote, count-up */
 .bottom {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 40px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
 }
 
 .quote {
   position: relative;
-  max-width: 460px;
+  max-width: 420px;
   margin: 0;
   padding-left: 30px;
   color: var(--ink-soft);
-  font-size: clamp(15px, 1.4vw, 18px);
-  font-weight: 500;
-  font-style: italic;
-  letter-spacing: -0.01em;
-  line-height: 1.4;
+  font-size: clamp(13px, 1.1vw, 15px);
+  font-weight: 300;
+  line-height: 1.65;
   text-wrap: balance;
 }
 
 .quoteMark {
   position: absolute;
-  top: -0.12em;
+  top: -0.08em;
   left: 0;
   color: var(--accent);
-  font-size: 2.4em;
-  font-style: normal;
-  font-weight: 900;
+  font-size: 2.3em;
+  font-weight: 600;
   line-height: 1;
 }
 
 /* Count-up since the restart, with PR */
 .since {
+  position: relative;
   display: flex;
+  align-items: flex-end;
   gap: clamp(24px, 3vw, 44px);
+}
+
+/* Restart: a deliberate, held action */
+.restart,
+.cancel,
+.hold {
+  padding: 10px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 500;
+  font-stretch: 87.5%;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: color 0.3s var(--ease), border-color 0.3s var(--ease);
+}
+
+.restart:hover,
+.cancel:hover {
+  color: var(--ink);
+  border-color: color-mix(in srgb, var(--accent) 50%, transparent);
+}
+
+.restart:focus-visible,
+.cancel:focus-visible,
+.hold:focus-visible,
+.restartField input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.restartPanel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 16px);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: min(320px, calc(100vw - 40px));
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.restartField {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.restartField input {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  color: var(--ink);
+  color-scheme: dark;
+  font: 400 14px/1.2 var(--mono);
+  font-stretch: 87.5%;
+}
+
+.restartActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hold {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+  color: var(--ink);
+  -webkit-touch-callout: none;
+  user-select: none;
+  touch-action: none;
+}
+
+.hold::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--accent);
+  opacity: 0.4;
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.holding::before {
+  animation: fillHold 3s linear forwards;
+}
+
+@keyframes fillHold {
+  to {
+    transform: scaleX(1);
+  }
+}
+
+.restartError {
+  margin: 0;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 300;
+  line-height: 1.5;
+}
+
+.restartError:empty {
+  display: none;
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Past runs, as stars above the countdown */
+.stars {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.star {
+  position: absolute;
+  width: 32px;
+  height: 32px;
+  margin: -16px 0 0 -16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.star::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px;
+  border-radius: 50%;
+  background: var(--ink);
+  box-shadow: 0 0 var(--glow) calc(var(--glow) / 3) var(--accent-glow);
+}
+
+.star:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
+.starTip {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10px;
+  font-stretch: 87.5%;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -4px);
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease);
+  pointer-events: none;
+}
+
+.starLeft .starTip {
+  left: 0;
+  transform: translate(0, -4px);
+}
+
+.starRight .starTip {
+  right: 0;
+  left: auto;
+  transform: translate(0, -4px);
+}
+
+.star:hover .starTip,
+.star:focus-visible .starTip,
+.star[aria-expanded="true"] .starTip {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.starLeft:hover .starTip,
+.starLeft:focus-visible .starTip,
+.starLeft[aria-expanded="true"] .starTip,
+.starRight:hover .starTip,
+.starRight:focus-visible .starTip,
+.starRight[aria-expanded="true"] .starTip {
+  transform: none;
+}
+
+/* The run is over: the readings dissolve while the sun rises */
+.finale > * {
+  animation: dissolve 1.6s var(--ease) both !important;
+}
+
+@keyframes dissolve {
+  to {
+    opacity: 0;
+    filter: blur(10px);
+  }
 }
 
 .sinceBlock {
@@ -297,9 +645,10 @@
 .sinceValue {
   color: var(--ink);
   font-family: var(--mono);
-  font-size: clamp(17px, 1.6vw, 22px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 400;
+  font-stretch: 87.5%;
+  letter-spacing: -0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -313,7 +662,7 @@
   }
 
   .hoursNumber {
-    font-size: clamp(150px, 44vw, 300px);
+    font-size: clamp(56px, calc(34vw * 3 / max(3, var(--len, 3))), 260px);
   }
 
   .side {
@@ -354,16 +703,32 @@
   .sinceBlock {
     align-items: center;
   }
+
+  .since {
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    row-gap: 16px;
+  }
+
+  .restartPanel {
+    right: 50%;
+    transform: translateX(50%);
+  }
 }
 
 @media (max-width: 600px) {
-  .dayTrack {
-    gap: 2px;
+  .top {
+    flex-wrap: wrap;
+    row-gap: 12px;
   }
 
-  .day {
-    height: 22px;
-    border-radius: 2px;
+  .topRight {
+    margin-left: auto;
+  }
+
+  .dayTrack {
+    gap: 2px;
   }
 
   .dayNum {
@@ -373,7 +738,7 @@
 
 @media (max-width: 400px) {
   .top h1 {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .streak {
@@ -381,51 +746,48 @@
   }
 }
 
+/* Arrival: the moon rises first (in the sky), then the readings surface from below it */
 @media (prefers-reduced-motion: no-preference) {
   .app > * {
-    animation: arrive 1000ms var(--ease) both;
+    animation: surface 1400ms var(--ease) both;
   }
 
-  .app > :nth-child(2) { animation-delay: 140ms; }
-  .app > :nth-child(3) { animation-delay: 300ms; }
+  .app > :nth-child(1) { animation-delay: 900ms; }
+  .app > :nth-child(2) { animation-delay: 500ms; }
+  .app > :nth-child(3) { animation-delay: 1200ms; }
 
   .day {
-    animation: fill 700ms var(--ease) both;
-    animation-delay: calc(400ms + var(--i, 0) * 18ms);
+    animation: emerge 900ms var(--ease) both;
+    animation-delay: calc(1100ms + var(--i, 0) * 28ms);
   }
 
-  .day.isToday {
-    animation: breathe 2.8s ease-in-out infinite;
+  .day.isToday .phase {
+    animation: breathe 3.6s ease-in-out infinite;
   }
 
   .streakDot {
-    animation: breathe 2.8s ease-in-out infinite;
+    animation: breathe 3.6s ease-in-out infinite;
   }
 
-  @keyframes arrive {
+  @keyframes surface {
     from {
       opacity: 0;
-      transform: translateY(10px);
-      filter: blur(5px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-      filter: none;
+      transform: translateY(14px);
+      filter: blur(8px);
     }
   }
 
-  @keyframes fill {
+  @keyframes emerge {
     from {
-      transform: scaleY(0.2);
       opacity: 0;
+      transform: scale(0.5);
+      filter: blur(3px);
     }
   }
 
   @keyframes breathe {
     50% {
-      opacity: 0.55;
-      box-shadow: none;
+      opacity: 0.6;
     }
   }
 }
