@@ -1,13 +1,16 @@
 :root {
   color-scheme: dark;
-  --bg: #050505;
-  --ink: #f4f4f4;
-  --ink-soft: #c6c6c6;
-  --muted: #8f8f8f;
-  --faint: #4a4a4a;
-  --line: rgba(255, 255, 255, 0.075);
-  --panel: rgba(255, 255, 255, 0.022);
-  --font: var(--font-inter), Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --bg: #070707;
+  --ink: #f2efe9;
+  --ink-soft: #c9c5bd;
+  --muted: #8a8680;
+  --faint: #3d3b38;
+  --line: rgba(242, 239, 233, 0.09);
+  --panel: rgba(242, 239, 233, 0.025);
+  --accent: #ff5a1f;
+  --accent-glow: rgba(255, 90, 31, 0.45);
+  --font: var(--font-archivo), "Archivo", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --mono: var(--font-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
@@ -25,16 +28,17 @@ body {
 body {
   min-height: 100vh;
   min-height: 100svh;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 70% 50% at 50% 38%, rgba(255, 90, 31, 0.07), transparent 70%),
+    var(--bg);
   color: var(--ink);
   font-family: var(--font);
-  font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
 ::selection {
-  background: var(--ink);
+  background: var(--accent);
   color: var(--bg);
 }
 
@@ -45,7 +49,7 @@ body::before {
   inset: 0;
   z-index: 2;
   pointer-events: none;
-  opacity: 0.06;
+  opacity: 0.07;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
 }
 
@@ -56,5 +60,5 @@ body::after {
   inset: 0;
   z-index: 1;
   pointer-events: none;
-  background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 40%, rgba(0, 0, 0, 0.7) 100%);
+  background: radial-gradient(ellipse 120% 90% at 50% 45%, transparent 45%, rgba(0, 0, 0, 0.75) 100%);
 }
