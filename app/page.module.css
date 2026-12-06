@@ -1,9 +1,10 @@
-/* Full-viewport frame: title bar, countdown + day track, footer band. Fits one screen on desktop. */
+/* Full-viewport frame over the sky: title bar, countdown + lunar track, footer over the ridges. Fits one screen on desktop. */
 .app {
   position: relative;
+  z-index: 1;
   display: grid;
   grid-template-rows: auto 1fr auto;
-  gap: clamp(24px, 4vh, 44px);
+  gap: clamp(20px, 3.5vh, 40px);
   min-height: 100vh;
   min-height: 100svh;
   width: 100%;
@@ -15,15 +16,9 @@
     max(clamp(20px, 4vw, 56px), env(safe-area-inset-right))
     max(26px, env(safe-area-inset-bottom))
     max(clamp(20px, 4vw, 56px), env(safe-area-inset-left));
-  isolation: isolate;
 }
 
-.app > * {
-  position: relative;
-  z-index: 3;
-}
-
-/* Mono labels share one voice */
+/* Data labels share one voice */
 .label,
 .hoursLabel,
 .clockLabels,
@@ -32,9 +27,11 @@
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  font-stretch: 87.5%;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
+  text-shadow: 0 1px 10px rgba(4, 2, 20, 0.9), 0 0 3px rgba(4, 2, 20, 0.7);
 }
 
 .label strong,
@@ -51,58 +48,49 @@
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  padding-bottom: 18px;
-  border-bottom: 1px solid var(--line);
 }
 
 .top h1 {
   margin: 0;
-  font-size: clamp(15px, 1.4vw, 18px);
-  font-weight: 600;
-  font-stretch: 100%;
-  letter-spacing: -0.01em;
+  color: var(--ink-soft);
+  font-size: clamp(13px, 1.1vw, 15px);
+  font-weight: 400;
+  letter-spacing: 0.01em;
   line-height: 1;
   white-space: nowrap;
 }
 
 .brandNum {
-  display: inline-block;
-  margin-right: 0.15em;
-  padding: 3px 6px 2px;
-  border-radius: 4px;
-  background: var(--ink);
-  color: var(--bg);
-  font-weight: 900;
-  font-stretch: 75%;
-  letter-spacing: -0.02em;
+  margin-right: 0.1em;
+  color: var(--accent);
+  font-weight: 600;
 }
 
 /* Streak: completed 31-day runs, links to the completed page */
 .streak {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
+  gap: 10px;
   flex-shrink: 0;
-  padding: 9px 14px;
+  padding: 10px 16px;
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
   text-decoration: none;
-  transition: color 0.3s var(--ease), border-color 0.3s var(--ease), background-color 0.3s var(--ease);
+  transition: color 0.4s var(--ease), border-color 0.4s var(--ease);
 }
 
 .streakDot {
-  width: 6px;
-  height: 6px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 8px var(--accent-glow);
+  box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .streak:hover {
   color: var(--ink-soft);
-  border-color: rgba(255, 90, 31, 0.45);
-  background: rgba(255, 90, 31, 0.06);
+  border-color: rgba(143, 245, 212, 0.5);
 }
 
 .streak:focus-visible {
@@ -110,44 +98,43 @@
   outline-offset: 3px;
 }
 
-/* Countdown */
+/* Countdown, set in front of the moon */
 .center {
   display: flex;
   flex-direction: column;
   justify-content: center;
-  gap: clamp(28px, 5vh, 56px);
+  gap: clamp(28px, 6vh, 64px);
 }
 
 .countdown {
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  gap: clamp(20px, 3.5vw, 56px);
+  gap: clamp(20px, 3vw, 48px);
 }
 
 .hoursNumber {
   display: block;
   /* Sized by the shorter side so the number never pushes the footer off a laptop screen */
-  font-size: clamp(150px, min(30vw, 42vh), 440px);
-  font-weight: 900;
-  font-stretch: 68%;
-  letter-spacing: -0.035em;
-  line-height: 0.76;
+  font-size: clamp(120px, min(22vw, 36vh), 360px);
+  font-weight: 200;
+  letter-spacing: -0.04em;
+  line-height: 0.8;
   font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
   color: var(--ink);
-  text-shadow: 0 0 80px rgba(255, 90, 31, 0.12);
+  text-shadow: 0 0.03em 0.25em rgba(4, 2, 20, 0.6);
 }
 
 .side {
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding-bottom: 0.4em;
+  padding-bottom: 0.2em;
 }
 
 .hoursLabel {
-  line-height: 1.5;
+  line-height: 1.6;
   color: var(--ink-soft);
 }
 
@@ -157,11 +144,13 @@
   padding-top: 14px;
   border-top: 1px solid var(--line);
   font-family: var(--mono);
-  font-size: clamp(30px, 3.6vw, 48px);
-  font-weight: 500;
+  font-size: clamp(28px, 3.2vw, 44px);
+  font-weight: 300;
+  font-stretch: 87.5%;
   line-height: 1;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 2px 18px rgba(4, 2, 20, 0.6);
 }
 
 .clockValue {
@@ -182,19 +171,18 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   font-size: 10px;
-  color: var(--muted);
 }
 
 .clockLabels span:last-child {
   text-align: right;
 }
 
-/* 31-day track */
+/* 31-day lunar track: each day is the moon as it will look when that day ends */
 .progress {
   display: flex;
   flex-direction: column;
-  gap: 12px;
-  width: min(100%, 1100px);
+  gap: 14px;
+  width: min(100%, 1040px);
   margin: 0 auto;
 }
 
@@ -207,77 +195,96 @@
 .dayTrack {
   display: grid;
   grid-template-columns: repeat(31, 1fr);
-  gap: 4px;
+  gap: 6px;
 }
 
 .day {
-  position: relative;
-  display: grid;
-  place-items: end center;
-  height: 34px;
-  padding-bottom: 5px;
-  border-radius: 3px;
-  background: rgba(242, 239, 233, 0.05);
-  transition: background-color 0.6s var(--ease);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+}
+
+.phase {
+  display: block;
+  width: 100%;
+  max-width: 24px;
+  overflow: visible;
+}
+
+.phase circle {
+  fill: rgba(6, 4, 22, 0.75);
+  stroke: var(--line);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.phase path {
+  fill: rgba(206, 210, 255, 0.14);
+  transition: fill 0.8s var(--ease);
 }
 
 .dayNum {
-  color: var(--faint);
+  color: var(--muted);
+  text-shadow: 0 1px 6px rgba(4, 2, 20, 0.9);
   font-family: var(--mono);
   font-size: 9px;
+  font-stretch: 87.5%;
   font-variant-numeric: tabular-nums;
 }
 
-.day.isPast {
-  background: var(--ink-soft);
+.day.isPast .phase path {
+  fill: var(--ink-soft);
 }
 
 .day.isPast .dayNum {
-  color: var(--bg);
+  color: var(--ink-soft);
 }
 
-.day.isToday {
-  background: var(--accent);
-  box-shadow: 0 0 22px var(--accent-glow);
+.day.isToday .phase {
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+}
+
+.day.isToday .phase circle {
+  stroke: var(--accent);
+}
+
+.day.isToday .phase path {
+  fill: var(--accent);
 }
 
 .day.isToday .dayNum {
-  color: var(--bg);
+  color: var(--accent);
   font-weight: 700;
 }
 
-/* Footer band: quote, count-up */
+/* Footer over the near ridge: quote, count-up */
 .bottom {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
   gap: 40px;
-  padding-top: 22px;
-  border-top: 1px solid var(--line);
 }
 
 .quote {
   position: relative;
-  max-width: 460px;
+  max-width: 420px;
   margin: 0;
   padding-left: 30px;
   color: var(--ink-soft);
-  font-size: clamp(15px, 1.4vw, 18px);
-  font-weight: 500;
-  font-style: italic;
-  letter-spacing: -0.01em;
-  line-height: 1.4;
+  font-size: clamp(13px, 1.1vw, 15px);
+  font-weight: 300;
+  line-height: 1.65;
   text-wrap: balance;
 }
 
 .quoteMark {
   position: absolute;
-  top: -0.12em;
+  top: -0.08em;
   left: 0;
   color: var(--accent);
-  font-size: 2.4em;
-  font-style: normal;
-  font-weight: 900;
+  font-size: 2.3em;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -297,9 +304,10 @@
 .sinceValue {
   color: var(--ink);
   font-family: var(--mono);
-  font-size: clamp(17px, 1.6vw, 22px);
-  font-weight: 600;
-  letter-spacing: -0.03em;
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 400;
+  font-stretch: 87.5%;
+  letter-spacing: -0.02em;
   line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -313,7 +321,7 @@
   }
 
   .hoursNumber {
-    font-size: clamp(150px, 44vw, 300px);
+    font-size: clamp(110px, 34vw, 260px);
   }
 
   .side {
@@ -361,11 +369,6 @@
     gap: 2px;
   }
 
-  .day {
-    height: 22px;
-    border-radius: 2px;
-  }
-
   .dayNum {
     display: none;
   }
@@ -373,7 +376,7 @@
 
 @media (max-width: 400px) {
   .top h1 {
-    font-size: 14px;
+    font-size: 12px;
   }
 
   .streak {
@@ -381,51 +384,48 @@
   }
 }
 
+/* Arrival: the moon rises first (in the sky), then the readings surface from below it */
 @media (prefers-reduced-motion: no-preference) {
   .app > * {
-    animation: arrive 1000ms var(--ease) both;
+    animation: surface 1400ms var(--ease) both;
   }
 
-  .app > :nth-child(2) { animation-delay: 140ms; }
-  .app > :nth-child(3) { animation-delay: 300ms; }
+  .app > :nth-child(1) { animation-delay: 900ms; }
+  .app > :nth-child(2) { animation-delay: 500ms; }
+  .app > :nth-child(3) { animation-delay: 1200ms; }
 
   .day {
-    animation: fill 700ms var(--ease) both;
-    animation-delay: calc(400ms + var(--i, 0) * 18ms);
+    animation: emerge 900ms var(--ease) both;
+    animation-delay: calc(1100ms + var(--i, 0) * 28ms);
   }
 
-  .day.isToday {
-    animation: breathe 2.8s ease-in-out infinite;
+  .day.isToday .phase {
+    animation: breathe 3.6s ease-in-out infinite;
   }
 
   .streakDot {
-    animation: breathe 2.8s ease-in-out infinite;
+    animation: breathe 3.6s ease-in-out infinite;
   }
 
-  @keyframes arrive {
+  @keyframes surface {
     from {
       opacity: 0;
-      transform: translateY(10px);
-      filter: blur(5px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-      filter: none;
+      transform: translateY(14px);
+      filter: blur(8px);
     }
   }
 
-  @keyframes fill {
+  @keyframes emerge {
     from {
-      transform: scaleY(0.2);
       opacity: 0;
+      transform: scale(0.5);
+      filter: blur(3px);
     }
   }
 
   @keyframes breathe {
     50% {
-      opacity: 0.55;
-      box-shadow: none;
+      opacity: 0.6;
     }
   }
 }

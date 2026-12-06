@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { readHistory, saveHistory } from "../../lib/storage";
 import { useDocumentTitle } from "../../lib/title";
+import Sky from "../Sky";
 import styles from "./page.module.css";
 
 const formatDate = ms => new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -47,59 +48,62 @@ export default function Completed() {
   }
 
   return (
-    <main className={styles.app}>
-      <section className={styles.content} aria-label="Completed 31-day runs">
-        {history === null ? null : !run ? (
-          <>
-            <div>
-              <h1>Nothing completed yet.</h1>
-              <p className={styles.empty}>When your 31 days run out, they land here to be rated, and the countdown starts again.</p>
-            </div>
-            <BackLink />
-          </>
-        ) : (
-          <>
-            <div>
-              <h1>{selected === history.length - 1 ? "Tomorrow is here." : "Run " + number + "."}</h1>
-              <p className={styles.range}>{"Run " + number + " · " + formatRange(run)}</p>
+    <>
+      <Sky progress={1} />
+      <main className={styles.app}>
+        <section className={styles.content} aria-label="Completed 31-day runs">
+          {history === null ? null : !run ? (
+            <>
+              <div>
+                <h1>Nothing completed yet.</h1>
+                <p className={styles.empty}>When your 31 days run out, they land here to be rated, and the countdown starts again.</p>
+              </div>
+              <BackLink />
+            </>
+          ) : (
+            <>
+              <div>
+                <h1>{selected === history.length - 1 ? "Tomorrow is here." : "Run " + number + "."}</h1>
+                <p className={styles.range}>{"Run " + number + " · " + formatRange(run)}</p>
 
-              <div className={styles.rate}>
-                <span className={styles.sectionLabel} id="rate-label">
-                  {run.rating === null ? "Rate these 31 days" : "Your rating"}
-                </span>
-                <div className={styles.scale} role="group" aria-labelledby="rate-label">
-                  {Array.from({ length: 10 }, (_, i) => (
-                    <button key={i} type="button" aria-label={i + 1 + " out of 10"} aria-pressed={run.rating === i + 1} onClick={() => rate(i + 1)}>
-                      {i + 1}
-                    </button>
-                  ))}
+                <div className={styles.rate}>
+                  <span className={styles.sectionLabel} id="rate-label">
+                    {run.rating === null ? "Rate these 31 days" : "Your rating"}
+                  </span>
+                  <div className={styles.scale} role="group" aria-labelledby="rate-label">
+                    {Array.from({ length: 10 }, (_, i) => (
+                      <button key={i} type="button" aria-label={i + 1 + " out of 10"} aria-pressed={run.rating === i + 1} onClick={() => rate(i + 1)}>
+                        {i + 1}
+                      </button>
+                    ))}
+                  </div>
+                  <p className={styles.saved} aria-live="polite">{saved}</p>
                 </div>
-                <p className={styles.saved} aria-live="polite">{saved}</p>
               </div>
-            </div>
 
-            <div className={styles.history}>
-              <span className={styles.sectionLabel}>Every run</span>
-              <div className={styles.runs}>
-                {history
-                  .map((entry, i) => (
-                    <button key={entry.end} type="button" className={styles.run} aria-current={i === selected} onClick={() => open(i)}>
-                      <span className={styles.runN}>Run {i + 1}</span>
-                      <span className={styles.runDates}>{formatRange(entry)}</span>
-                      <span className={entry.rating === null ? styles.runScore + " " + styles.isEmpty : styles.runScore}>
-                        {entry.rating === null ? "Unrated" : entry.rating + "/10"}
-                      </span>
-                    </button>
-                  ))
-                  .reverse()}
+              <div className={styles.history}>
+                <span className={styles.sectionLabel}>Every run</span>
+                <div className={styles.runs}>
+                  {history
+                    .map((entry, i) => (
+                      <button key={entry.end} type="button" className={styles.run} aria-current={i === selected} onClick={() => open(i)}>
+                        <span className={styles.runN}>Run {i + 1}</span>
+                        <span className={styles.runDates}>{formatRange(entry)}</span>
+                        <span className={entry.rating === null ? styles.runScore + " " + styles.isEmpty : styles.runScore}>
+                          {entry.rating === null ? "Unrated" : entry.rating + "/10"}
+                        </span>
+                      </button>
+                    ))
+                    .reverse()}
+                </div>
               </div>
-            </div>
 
-            <BackLink />
-          </>
-        )}
-      </section>
-    </main>
+              <BackLink />
+            </>
+          )}
+        </section>
+      </main>
+    </>
   );
 }
 

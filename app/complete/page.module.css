@@ -1,47 +1,48 @@
 .app {
   position: relative;
+  z-index: 1;
   display: grid;
   min-height: 100vh;
   min-height: 100svh;
   width: 100%;
   place-items: center;
   padding: max(48px, env(safe-area-inset-top)) 24px max(48px, env(safe-area-inset-bottom));
-  isolation: isolate;
 }
 
 .content {
-  position: relative;
-  z-index: 3;
   width: min(100%, 560px);
   text-align: center;
+  /* Small text often sits on the lit moon; a dark halo keeps it readable */
+  text-shadow: 0 1px 12px rgba(4, 2, 20, 0.9), 0 0 3px rgba(4, 2, 20, 0.7);
 }
 
 .sectionLabel,
 .back,
 .runN {
-  color: var(--muted);
+  color: var(--ink-soft);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 500;
-  letter-spacing: 0.16em;
+  font-stretch: 87.5%;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .content h1 {
   margin: 0;
-  font-size: clamp(48px, 10vw, 96px);
-  font-weight: 900;
-  font-stretch: 68%;
-  letter-spacing: -0.02em;
-  line-height: 0.9;
-  text-transform: uppercase;
+  font-size: clamp(34px, 7vw, 64px);
+  font-weight: 200;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
   text-wrap: balance;
+  text-shadow: 0 0.04em 0.3em rgba(4, 2, 20, 0.7);
 }
 
 .range {
   margin: 18px 0 0;
-  color: var(--muted);
+  color: var(--ink-soft);
   font-family: var(--mono);
+  font-stretch: 87.5%;
   font-size: 12px;
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
@@ -63,17 +64,17 @@
   aspect-ratio: 1;
   min-height: 44px;
   border: 1px solid var(--line);
-  border-radius: 6px;
+  border-radius: 50%;
   background: var(--panel);
   color: var(--ink-soft);
-  font: 500 16px/1 var(--mono);
+  font: 400 15px/1 var(--mono);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
   transition: color 0.25s var(--ease), border-color 0.25s var(--ease), background-color 0.25s var(--ease);
 }
 
 .scale button:hover {
-  border-color: rgba(255, 90, 31, 0.5);
+  border-color: rgba(143, 245, 212, 0.55);
   color: var(--ink);
 }
 
@@ -82,7 +83,7 @@
   background: var(--accent);
   color: var(--bg);
   font-weight: 700;
-  box-shadow: 0 0 24px var(--accent-glow);
+  box-shadow: 0 4px 24px var(--accent-glow);
 }
 
 .scale button:focus-visible,
@@ -95,8 +96,9 @@
 .saved {
   min-height: 1.5em;
   margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 13px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 300;
 }
 
 /* Every completed run */
@@ -106,7 +108,10 @@
 
 .runs {
   margin-top: 14px;
-  border-top: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  overflow: hidden;
 }
 
 .run {
@@ -115,7 +120,7 @@
   align-items: center;
   gap: 16px;
   width: 100%;
-  padding: 14px 6px;
+  padding: 15px 18px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: none;
@@ -123,6 +128,10 @@
   font: inherit;
   text-align: left;
   cursor: pointer;
+}
+
+.run:last-child {
+  border-bottom: 0;
 }
 
 .run:hover,
@@ -135,27 +144,30 @@
 }
 
 .runDates {
-  font-size: 14px;
+  font-size: 13px;
+  font-weight: 300;
   font-variant-numeric: tabular-nums;
 }
 
 .runScore {
   font-family: var(--mono);
+  font-stretch: 87.5%;
   font-size: 14px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .runScore.isEmpty {
-  color: var(--faint);
+  color: var(--muted);
   font-weight: 500;
 }
 
 .empty {
-  margin: 16px 0 0;
-  color: var(--muted);
-  font-size: 15px;
-  line-height: 1.6;
+  margin: 18px 0 0;
+  color: var(--ink-soft);
+  font-size: 14px;
+  font-weight: 300;
+  line-height: 1.7;
 }
 
 .back {
@@ -188,22 +200,18 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .content > * {
-    animation: arrive 1000ms var(--ease) both;
+    animation: surface 1400ms var(--ease) both;
+    animation-delay: 700ms;
   }
 
-  .content > :nth-child(2) { animation-delay: 120ms; }
-  .content > :nth-child(3) { animation-delay: 240ms; }
+  .content > :nth-child(2) { animation-delay: 900ms; }
+  .content > :nth-child(3) { animation-delay: 1100ms; }
 
-  @keyframes arrive {
+  @keyframes surface {
     from {
       opacity: 0;
-      transform: translateY(9px);
-      filter: blur(4px);
-    }
-    to {
-      opacity: 1;
-      transform: none;
-      filter: none;
+      transform: translateY(14px);
+      filter: blur(8px);
     }
   }
 }
