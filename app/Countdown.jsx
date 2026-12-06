@@ -96,15 +96,21 @@ export default function Countdown() {
     );
   }, [ready, seconds]);
 
+  const elapsedPct = ready ? Math.min(100, Math.max(0, (1 - remainingMs / DURATION_MS) * 100)) : 0;
+  const day = Math.max(0, dayIndex) + 1;
+
   return (
     <main className={styles.app}>
       <header className={styles.top}>
-        <h1>31 days to tomorrow</h1>
+        <h1>
+          <span className={styles.brandNum}>31</span> days to tomorrow
+        </h1>
         <Link
           className={styles.streak}
           href="/complete"
           aria-label={"Streak: " + streak + " completed 31-day " + (streak === 1 ? "run" : "runs") + ". View and rate them."}
         >
+          <span className={styles.streakDot} aria-hidden="true" />
           Streak <strong>{streak}</strong>
         </Link>
       </header>
@@ -116,42 +122,53 @@ export default function Countdown() {
           aria-live="off"
           aria-label={totalHours + " total hours, " + minutes + " minutes and " + seconds + " seconds remaining"}
         >
-          <div className={styles.hoursBlock}>
-            <span className={styles.hoursNumber}>{totalHours}</span>
-            <span className={styles.hoursLabel}>Total hours remaining</span>
-          </div>
+          <span className={styles.hoursNumber}>{totalHours}</span>
 
-          <div className={styles.timeUnits} aria-label="Minutes and seconds remaining">
-            <div className={styles.unit}>
-              <span className={styles.unitValue}>{pad(minutes)}</span>
-              <span className={styles.unitLabel}>Minutes</span>
+          <div className={styles.side}>
+            <span className={styles.hoursLabel}>
+              Hours{" "}
+              <br />
+              remaining
+            </span>
+            <div className={styles.clock} aria-label="Minutes and seconds remaining">
+              <span className={styles.clockValue}>{pad(minutes)}</span>
+              <span className={styles.clockSep} aria-hidden="true">:</span>
+              <span className={styles.clockValue + " " + styles.clockSeconds} ref={secondsRef}>{pad(seconds)}</span>
             </div>
-            <span className={styles.unitSeparator} aria-hidden="true">:</span>
-            <div className={styles.unit}>
-              <span className={styles.unitValue} ref={secondsRef}>{pad(seconds)}</span>
-              <span className={styles.unitLabel}>Seconds</span>
+            <div className={styles.clockLabels} aria-hidden="true">
+              <span>Min</span>
+              <span>Sec</span>
             </div>
+          </div>
+        </div>
+
+        <div className={styles.progress}>
+          <div className={styles.progressMeta}>
+            <span className={styles.label}>
+              Day <strong>{day}</strong> / 31
+            </span>
+            <span className={styles.label}>
+              <strong>{elapsedPct.toFixed(1)}%</strong> spent
+            </span>
+          </div>
+          <div className={styles.dayTrack} aria-hidden="true">
+            {Array.from({ length: TOTAL_DAYS }, (_, i) => (
+              <span
+                key={i}
+                style={{ "--i": i }}
+                className={[styles.day, i < dayIndex && styles.isPast, i === dayIndex && styles.isToday].filter(Boolean).join(" ")}
+              >
+                <span className={styles.dayNum}>{i + 1}</span>
+              </span>
+            ))}
           </div>
         </div>
       </section>
 
       <footer className={styles.bottom}>
-        <div className={styles.days}>
-          <span className={styles.label}>
-            Day <strong>{Math.max(0, dayIndex) + 1}</strong> of 31
-          </span>
-          <div className={styles.dayTrack} aria-hidden="true">
-            {Array.from({ length: TOTAL_DAYS }, (_, i) => (
-              <span
-                key={i}
-                className={[styles.day, i < dayIndex && styles.isPast, i === dayIndex && styles.isToday].filter(Boolean).join(" ")}
-              />
-            ))}
-          </div>
-        </div>
-
         <blockquote className={styles.quote}>
-          <span className={styles.quoteMark}>“</span>{QUOTE}<span className={styles.quoteMark}>.”</span>
+          <span className={styles.quoteMark} aria-hidden="true">“</span>
+          {QUOTE}.
         </blockquote>
 
         <SinceRestart />
@@ -177,9 +194,14 @@ function SinceRestart() {
 
   return (
     <div className={styles.since}>
-      <span className={styles.label}>Stand on it</span>
-      <span className={styles.sinceValue} role="timer" aria-label="Time since December 6">{text}</span>
-      <span className={styles.label}>PR <strong>{PR_DAYS} days</strong></span>
+      <div className={styles.sinceBlock}>
+        <span className={styles.label}>Stand on it</span>
+        <span className={styles.sinceValue} role="timer" aria-label="Time since December 6">{text}</span>
+      </div>
+      <div className={styles.sinceBlock}>
+        <span className={styles.label}>PR</span>
+        <span className={styles.sinceValue}>{PR_DAYS}d</span>
+      </div>
     </div>
   );
 }
