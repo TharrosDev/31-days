@@ -178,7 +178,7 @@ function SinceRestart() {
   return (
     <div className={styles.since}>
       <span className={styles.label}>Stand on it</span>
-      <span className={styles.sinceValue} role="timer" aria-label="Time since December 1">{text}</span>
+      <span className={styles.sinceValue} role="timer" aria-label="Time since December 6">{text}</span>
       <span className={styles.label}>PR <strong>{PR_DAYS} days</strong></span>
     </div>
   );
