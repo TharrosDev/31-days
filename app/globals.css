@@ -9,9 +9,40 @@
   --panel: rgba(7, 5, 26, 0.58);
   --accent: #8ff5d4;
   --accent-glow: rgba(143, 245, 212, 0.5);
+  --sky-low: #2a1660;
+  --sky-mid: #0e0a30;
   --font: var(--font-unbounded), "Unbounded", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --mono: var(--font-martian), "Martian Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* The other two worlds; the sky shader's palettes live in lib/worlds.js */
+[data-world="desert"] {
+  --bg: #120505;
+  --ink: #fff2ea;
+  --ink-soft: #efd2c4;
+  --muted: #c99a86;
+  --faint: rgba(255, 228, 214, 0.3);
+  --line: rgba(255, 228, 214, 0.16);
+  --panel: rgba(18, 5, 5, 0.58);
+  --accent: #ffb27a;
+  --accent-glow: rgba(255, 178, 122, 0.5);
+  --sky-low: #4a160c;
+  --sky-mid: #1e0807;
+}
+
+[data-world="glacier"] {
+  --bg: #02080f;
+  --ink: #f0f8ff;
+  --ink-soft: #cadded;
+  --muted: #8fb2c8;
+  --faint: rgba(214, 236, 255, 0.3);
+  --line: rgba(214, 236, 255, 0.16);
+  --panel: rgba(2, 8, 15, 0.58);
+  --accent: #a6e4ff;
+  --accent-glow: rgba(166, 228, 255, 0.5);
+  --sky-low: #123049;
+  --sky-mid: #06131f;
 }
 
 * {
@@ -29,7 +60,7 @@ body {
   min-height: 100vh;
   min-height: 100svh;
   /* The sky before WebGL paints, and the whole sky where it can't */
-  background: linear-gradient(to top, #2a1660 0%, #0e0a30 45%, var(--bg) 100%) fixed;
+  background: linear-gradient(to top, var(--sky-low) 0%, var(--sky-mid) 45%, var(--bg) 100%) fixed;
   color: var(--ink);
   font-family: var(--font);
   -webkit-font-smoothing: antialiased;

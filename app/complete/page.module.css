@@ -74,7 +74,7 @@
 }
 
 .scale button:hover {
-  border-color: rgba(143, 245, 212, 0.55);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--ink);
 }
 
@@ -162,6 +162,84 @@
   font-weight: 500;
 }
 
+/* Lifetime totals */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  margin: 14px 0 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--line);
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  padding: 16px 8px;
+  background: color-mix(in srgb, var(--bg) 80%, transparent);
+}
+
+.stats dt {
+  font-size: 9px;
+}
+
+.stats dd {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 20px;
+  font-stretch: 87.5%;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Attempt ridge and rating trend */
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin-top: 18px;
+  overflow: visible;
+}
+
+.ridge {
+  fill: color-mix(in srgb, var(--bg) 75%, transparent);
+}
+
+.ridgeLine {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.peak {
+  fill: var(--ink);
+}
+
+.now {
+  fill: var(--accent);
+  filter: drop-shadow(0 0 6px var(--accent-glow));
+}
+
+.chartLabel {
+  fill: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+ol.runs {
+  padding: 0;
+  list-style: none;
+}
+
+li.run {
+  cursor: default;
+}
+
 .empty {
   margin: 18px 0 0;
   color: var(--ink-soft);
@@ -191,6 +269,10 @@
 
   .scale {
     grid-template-columns: repeat(5, 1fr);
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
   }
 
   .run {

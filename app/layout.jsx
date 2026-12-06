@@ -1,4 +1,5 @@
 import { Martian_Mono, Unbounded } from "next/font/google";
+import { WORLD_PREF } from "../lib/storage";
 import "./globals.css";
 
 const unbounded = Unbounded({ subsets: ["latin"], variable: "--font-unbounded", display: "swap" });
@@ -22,9 +23,15 @@ export const viewport = {
   colorScheme: "dark"
 };
 
+// Applies the saved world before first paint so its colours never flash; React leaves the attribute alone.
+const applyWorld = "try{var w=JSON.parse(localStorage.getItem(" + JSON.stringify(WORLD_PREF) + "));if(w==='desert'||w==='glacier')document.documentElement.dataset.world=w}catch(e){}";
+
 export default function RootLayout({ children }) {
   return (
-    <html lang="en" className={unbounded.variable + " " + martian.variable}>
+    <html lang="en" className={unbounded.variable + " " + martian.variable} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: applyWorld }} />
+      </head>
       <body>{children}</body>
     </html>
   );
