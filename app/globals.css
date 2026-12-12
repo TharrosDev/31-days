@@ -45,6 +45,22 @@
   --sky-mid: #06131f;
 }
 
+/* Registered so a world change fades the page colours along with the sky instead of cutting */
+@property --ink { syntax: "<color>"; inherits: true; initial-value: #eef0ff; }
+@property --ink-soft { syntax: "<color>"; inherits: true; initial-value: #c5c8ec; }
+@property --muted { syntax: "<color>"; inherits: true; initial-value: #9a9bcc; }
+@property --accent { syntax: "<color>"; inherits: true; initial-value: #8ff5d4; }
+@property --accent-glow { syntax: "<color>"; inherits: true; initial-value: rgba(143, 245, 212, 0.5); }
+@property --panel { syntax: "<color>"; inherits: true; initial-value: rgba(7, 5, 26, 0.58); }
+@property --bg { syntax: "<color>"; inherits: true; initial-value: #07051a; }
+
+@media (prefers-reduced-motion: no-preference) {
+  :root {
+    transition: --ink 0.9s var(--ease), --ink-soft 0.9s var(--ease), --muted 0.9s var(--ease), --accent 0.9s var(--ease),
+      --accent-glow 0.9s var(--ease), --panel 0.9s var(--ease), --bg 0.9s var(--ease);
+  }
+}
+
 * {
   box-sizing: border-box;
 }

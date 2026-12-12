@@ -19,6 +19,11 @@
     max(clamp(20px, 4vw, 56px), env(safe-area-inset-left));
 }
 
+/* Until the browser's run is read, the readings would be placeholders */
+.app[aria-busy="true"] {
+  visibility: hidden;
+}
+
 /* Data labels share one voice */
 .label,
 .hoursLabel,
@@ -181,6 +186,17 @@
   white-space: nowrap;
   color: var(--ink);
   text-shadow: 0 0.03em 0.25em rgba(4, 2, 20, 0.6);
+  border-radius: 0.08em;
+  transition: color 0.4s var(--ease);
+}
+
+.hoursNumber:hover {
+  color: color-mix(in srgb, var(--ink) 82%, var(--accent));
+}
+
+.hoursNumber:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 0.12em;
 }
 
 .side {
@@ -193,6 +209,33 @@
 .hoursLabel {
   line-height: 1.6;
   color: var(--ink-soft);
+  cursor: pointer;
+  user-select: none;
+}
+
+/* Which of the four units is showing */
+.unitDots {
+  display: flex;
+  gap: 5px;
+  margin-top: 10px;
+}
+
+.unitDot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--faint);
+  transition: background-color 0.4s var(--ease), transform 0.4s var(--ease);
+}
+
+.unitDot.isOn {
+  background: var(--accent);
+  transform: scale(1.25);
+}
+
+.hoursLabel:hover .unitDot:not(.isOn),
+.hoursNumber:hover + .side .unitDot:not(.isOn) {
+  background: var(--muted);
 }
 
 .clock {
@@ -352,10 +395,14 @@
   transition: transform 0.3s var(--ease);
 }
 
-/* Milestone and PR moments */
+/* Milestone and PR moments, just above the number */
+.reading {
+  position: relative;
+}
+
 .moment {
   position: absolute;
-  top: 0;
+  bottom: calc(100% + clamp(14px, 3vh, 32px));
   left: 50%;
   z-index: 1;
   margin: 0;
@@ -369,8 +416,8 @@
   pointer-events: none;
 }
 
-.moment:empty {
-  display: none;
+.momentText {
+  display: inline-block;
 }
 
 /* Footer over the near ridge: quote, count-up */
@@ -449,6 +496,7 @@
   position: absolute;
   right: 0;
   bottom: calc(100% + 16px);
+  transform-origin: bottom right;
   z-index: 4;
   display: flex;
   flex-direction: column;
@@ -459,6 +507,17 @@
   border-radius: 16px;
   background: color-mix(in srgb, var(--bg) 88%, transparent);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+}
+
+.restartPanel:focus {
+  outline: none;
+}
+
+.restartTitle {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+  letter-spacing: 0.01em;
 }
 
 .restartField {
@@ -504,16 +563,13 @@
   opacity: 0.4;
   transform: scaleX(0);
   transform-origin: left;
+  transition: transform 0.5s var(--ease);
 }
 
+/* Restart.jsx commits when this transition ends */
 .holding::before {
-  animation: fillHold 3s linear forwards;
-}
-
-@keyframes fillHold {
-  to {
-    transform: scaleX(1);
-  }
+  transform: scaleX(1);
+  transition: transform 3s linear;
 }
 
 .restartError {
@@ -713,18 +769,54 @@
 
   .restartPanel {
     right: 50%;
-    transform: translateX(50%);
+    translate: 50% 0;
+    transform-origin: bottom center;
+  }
+
+  .unitDots {
+    display: inline-flex;
+    margin: 0 0 0 10px;
+    vertical-align: middle;
   }
 }
 
 @media (max-width: 600px) {
+  /* One row on phones, so the small moon in the sky never lines up with the swatches */
   .top {
-    flex-wrap: wrap;
-    row-gap: 12px;
+    gap: 10px;
+  }
+
+  .top h1 {
+    font-size: 12px;
+    line-height: 1.25;
+  }
+
+  /* A two-line lockup leaves room for the swatches and the streak */
+  .brandTail {
+    display: block;
   }
 
   .topRight {
-    margin-left: auto;
+    gap: 6px;
+  }
+
+  .worlds {
+    gap: 0;
+  }
+
+  .world {
+    width: 26px;
+    height: 26px;
+  }
+
+  .world::before {
+    width: 12px;
+    height: 12px;
+  }
+
+  .streak {
+    gap: 7px;
+    padding: 8px 11px;
   }
 
   .dayTrack {
@@ -736,29 +828,60 @@
   }
 }
 
-@media (max-width: 400px) {
-  .top h1 {
-    font-size: 12px;
-  }
-
-  .streak {
-    padding: 8px 11px;
+/* The narrowest phones keep the dot and count; the link's label still says "Streak" */
+@media (max-width: 359px) {
+  .streakWord {
+    display: none;
   }
 }
 
 /* Arrival: the moon rises first (in the sky), then the readings surface from below it */
 @media (prefers-reduced-motion: no-preference) {
   .app > * {
-    animation: surface 1400ms var(--ease) both;
+    animation: surface 1100ms var(--ease) both;
   }
 
-  .app > :nth-child(1) { animation-delay: 900ms; }
-  .app > :nth-child(2) { animation-delay: 500ms; }
-  .app > :nth-child(3) { animation-delay: 1200ms; }
+  .app > :nth-child(1) { animation-delay: 650ms; }
+  .app > :nth-child(2) { animation-delay: 300ms; }
+  .app > :nth-child(3) { animation-delay: 800ms; }
 
   .day {
-    animation: emerge 900ms var(--ease) both;
-    animation-delay: calc(1100ms + var(--i, 0) * 28ms);
+    animation: emerge 800ms var(--ease) both;
+    animation-delay: calc(700ms + var(--i, 0) * 18ms);
+  }
+
+  .momentText {
+    animation: momentLife 7s var(--ease) both;
+  }
+
+  .restartPanel {
+    animation: panelIn 450ms var(--ease) both;
+  }
+
+  @keyframes momentLife {
+    0% {
+      opacity: 0;
+      filter: blur(8px);
+      transform: translateY(8px);
+    }
+    10%,
+    86% {
+      opacity: 1;
+      filter: blur(0);
+      transform: none;
+    }
+    100% {
+      opacity: 0;
+      filter: blur(6px);
+    }
+  }
+
+  @keyframes panelIn {
+    from {
+      opacity: 0;
+      filter: blur(4px);
+      transform: translateY(8px) scale(0.97);
+    }
   }
 
   .day.isToday .phase {

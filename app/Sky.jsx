@@ -335,6 +335,8 @@ export default function Sky({ progress, world = "night", streak = 0, sunrise = f
     const pending = [];
     const events = {};
     let shown = null;
+    let palette = null; // the colours on screen, easing toward the chosen world's
+    let paletteMoving = false;
     let riseStart = null;
     let sunriseStart = null;
     let frame = 0;
@@ -392,14 +394,23 @@ export default function Sky({ progress, world = "night", streak = 0, sunrise = f
       eased.x += (pointer.x - eased.x) * 0.05;
       eased.y += (pointer.y - eased.y) * 0.05;
       const sky = calendar(new Date());
-      const palette = (WORLDS.find(world => world.id === inputs.current.world) ?? WORLDS[0]).palette;
+      const colours = (WORLDS.find(world => world.id === inputs.current.world) ?? WORLDS[0]).palette.flat();
+      // Crossfade worlds over about a second. dt is capped because waking from idle reports a long gap.
+      const step = 1 - Math.exp(-Math.min(dt, 0.04) / 0.3);
+      paletteMoving = false;
+      if (palette === null || still) palette = Float32Array.from(colours);
+      else
+        for (let i = 0; i < colours.length; i++) {
+          palette[i] += (colours[i] - palette[i]) * step;
+          if (Math.abs(colours[i] - palette[i]) > 0.002) paletteMoving = true;
+        }
 
       gl.uniform2f(u.uRes, width, height);
       gl.uniform1f(u.uTime, t);
       gl.uniform1f(u.uProgress, shown);
       gl.uniform1f(u.uRise, still ? 1 : ease(Math.min(1, (now - riseStart) / 3400)));
       gl.uniform2f(u.uPointer, eased.x, eased.y);
-      gl.uniform3fv(u.uPal, palette.flat());
+      gl.uniform3fv(u.uPal, palette);
       gl.uniform1f(u.uStreak, inputs.current.streak);
       gl.uniform1f(u.uSeed, sky.seed);
       gl.uniform1f(u.uNight, sky.night);
@@ -420,6 +431,7 @@ export default function Sky({ progress, world = "night", streak = 0, sunrise = f
         pending.length > 0 ||
         meteors.some((value, i) => i % 4 === 3 && t - value < METEOR_LIFE) ||
         Object.values(events).some(event => t < event.start + event.span) ||
+        paletteMoving ||
         (sunriseStart !== null && t - sunriseStart < 6) ||
         (riseStart !== null && now - riseStart < 3400) ||
         (target != null && shown !== null && Math.abs(target - shown) > 1e-4)

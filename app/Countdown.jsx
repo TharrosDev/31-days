@@ -66,6 +66,7 @@ function reading(unit, remainingMs, now) {
 export default function Countdown() {
   const router = useRouter();
   const skyRef = useRef(null);
+  const numberRef = useRef(null);
   // All stay empty on the server; the run only exists in the visitor's browser.
   const [deadline, setDeadline] = useState(null);
   const [now, setNow] = useState(null);
@@ -179,10 +180,10 @@ export default function Countdown() {
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     el.animate(
       [
-        { opacity: 0.2, filter: "blur(6px)", transform: "translateY(-4px)" },
+        { opacity: 0.35, filter: "blur(3px)", transform: "translateY(-3px)" },
         { opacity: 1, filter: "blur(0)", transform: "translateY(0)" }
       ],
-      { duration: 600, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+      { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
     );
   }, [ready, tickValue]);
 
@@ -221,6 +222,15 @@ export default function Countdown() {
     const next = UNITS[(UNITS.indexOf(unit) + 1) % UNITS.length];
     setUnit(next);
     savePref("unit", next);
+    const el = numberRef.current;
+    if (!el || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate(
+      [
+        { opacity: 0, filter: "blur(14px)", transform: "scale(0.97)" },
+        { opacity: 1, filter: "blur(0)", transform: "none" }
+      ],
+      { duration: 650, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
+    );
   }
 
   function chooseWorld(id) {
@@ -257,10 +267,11 @@ export default function Countdown() {
     <>
       <Sky ref={skyRef} progress={preview ?? (ready ? progress : null)} world={world} streak={history.length} sunrise={finale} />
       <PastStars history={history} />
-      <main className={finale ? styles.app + " " + styles.finale : styles.app}>
+      {/* Busy until the browser's own run is read, so the 744-hour placeholder never shows */}
+      <main className={finale ? styles.app + " " + styles.finale : styles.app} aria-busy={!ready}>
         <header className={styles.top}>
           <h1>
-            <span className={styles.brandNum}>31</span> days to tomorrow
+            <span className={styles.brandNum}>31</span> days <span className={styles.brandTail}>to tomorrow</span>
           </h1>
           <div className={styles.topRight}>
             <div className={styles.worlds} role="group" aria-label="Sky">
@@ -283,51 +294,65 @@ export default function Countdown() {
               aria-label={"Streak: " + history.length + " completed 31-day " + (history.length === 1 ? "run" : "runs") + ". View and rate them."}
             >
               <span className={styles.streakDot} aria-hidden="true" />
-              Streak <strong>{history.length}</strong>
+              <span className={styles.streakWord}>Streak</span> <strong>{history.length}</strong>
             </Link>
           </div>
         </header>
 
         <section className={styles.center} aria-label="Countdown to tomorrow">
-          <p className={styles.moment} role="status">
-            {moment}
-          </p>
-          <div
-            className={styles.countdown}
-            role="timer"
-            aria-live="off"
-            aria-label={totalHours + " total hours, " + minutes + " minutes and " + seconds + " seconds remaining"}
-          >
-            <button
-              type="button"
-              className={styles.hoursNumber}
-              style={{ "--len": String(shown.value).length }}
-              onClick={cycleUnit}
-              aria-label={"Showing " + shown.label[0].toLowerCase() + ". Change units."}
+          <div className={styles.reading}>
+            <p className={styles.moment} role="status">
+              {moment && (
+                <span key={moment} className={styles.momentText}>
+                  {moment}
+                </span>
+              )}
+            </p>
+            <div
+              className={styles.countdown}
+              role="timer"
+              aria-live="off"
+              aria-label={totalHours + " total hours, " + minutes + " minutes and " + seconds + " seconds remaining"}
             >
-              {shown.value}
-            </button>
+              <button
+                ref={numberRef}
+                type="button"
+                className={styles.hoursNumber}
+                style={{ "--len": String(shown.value).length }}
+                onClick={cycleUnit}
+                title="Change units"
+                aria-label={"Showing " + shown.label[0].toLowerCase() + ". Change units."}
+              >
+                {shown.value}
+              </button>
 
-            <div className={styles.side}>
-              <span className={styles.hoursLabel}>
-                {shown.label[0]}{" "}
-                <br />
-                {shown.label[1]}
-              </span>
-              <div className={styles.clock}>
-                {shown.parts.map(([value], i) => (
-                  <span key={i} className={styles.clockPart}>
-                    {i > 0 && <span className={styles.clockSep} aria-hidden="true">:</span>}
-                    <span className={i === shown.parts.length - 1 ? styles.clockValue + " " + styles.clockTick : styles.clockValue} ref={i === shown.parts.length - 1 ? tickRef : null}>
-                      {value}
-                    </span>
+              <div className={styles.side}>
+                {/* The label cycles too (for pointers; the number is the keyboard control), and its dots show there are four units */}
+                <span className={styles.hoursLabel} onClick={cycleUnit}>
+                  {shown.label[0]}{" "}
+                  <br />
+                  {shown.label[1]}
+                  <span className={styles.unitDots} aria-hidden="true">
+                    {UNITS.map(option => (
+                      <span key={option} className={option === (ready ? unit : "hours") ? styles.unitDot + " " + styles.isOn : styles.unitDot} />
+                    ))}
                   </span>
-                ))}
-              </div>
-              <div className={styles.clockLabels} aria-hidden="true">
-                {shown.parts.map(([, label]) => (
-                  <span key={label}>{label}</span>
-                ))}
+                </span>
+                <div className={styles.clock}>
+                  {shown.parts.map(([value], i) => (
+                    <span key={i} className={styles.clockPart}>
+                      {i > 0 && <span className={styles.clockSep} aria-hidden="true">:</span>}
+                      <span className={i === shown.parts.length - 1 ? styles.clockValue + " " + styles.clockTick : styles.clockValue} ref={i === shown.parts.length - 1 ? tickRef : null}>
+                        {value}
+                      </span>
+                    </span>
+                  ))}
+                </div>
+                <div className={styles.clockLabels} aria-hidden="true">
+                  {shown.parts.map(([, label]) => (
+                    <span key={label}>{label}</span>
+                  ))}
+                </div>
               </div>
             </div>
           </div>
