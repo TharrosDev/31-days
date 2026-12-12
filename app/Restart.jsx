@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { earliestRestart } from "../lib/storage";
 import styles from "./page.module.css";
 
@@ -16,6 +16,16 @@ export default function Restart({ since, onRestart }) {
   const [holding, setHolding] = useState(false);
   const [error, setError] = useState("");
   const id = useId();
+  const buttonRef = useRef(null);
+  const panelRef = useRef(null);
+  const wasOpen = useRef(false);
+
+  // Focus follows the panel: into it on open, back to Restart when it closes.
+  useEffect(() => {
+    if (open) panelRef.current?.focus();
+    else if (wasOpen.current) buttonRef.current?.focus();
+    wasOpen.current = open;
+  }, [open]);
 
   function show() {
     const now = toLocalInput(Date.now());
@@ -25,7 +35,9 @@ export default function Restart({ since, onRestart }) {
     setOpen(true);
   }
 
-  function commit() {
+  // The fill is a transition, so letting go early drains it back instead of snapping.
+  function commit(event) {
+    if (!holding || event.propertyName !== "transform") return;
     setHolding(false);
     // An untouched field means right now, to the second.
     const start = when === prefilled ? Date.now() : new Date(when).getTime();
@@ -45,15 +57,24 @@ export default function Restart({ since, onRestart }) {
 
   if (!open) {
     return (
-      <button type="button" className={styles.restart} onClick={show}>
+      <button ref={buttonRef} type="button" className={styles.restart} onClick={show}>
         Restart
       </button>
     );
   }
 
   return (
-    <div className={styles.restartPanel} role="group" aria-labelledby={id + "title"}>
-      <span className={styles.label} id={id + "title"}>
+    <div
+      ref={panelRef}
+      className={styles.restartPanel}
+      role="group"
+      aria-labelledby={id + "title"}
+      tabIndex={-1}
+      onKeyDown={event => {
+        if (event.key === "Escape") setOpen(false);
+      }}
+    >
+      <span className={styles.restartTitle} id={id + "title"}>
         Restart the run
       </span>
       <label className={styles.restartField}>
@@ -82,7 +103,7 @@ export default function Restart({ since, onRestart }) {
           onKeyUp={stopHold}
           onBlur={stopHold}
           onContextMenu={event => event.preventDefault()}
-          onAnimationEnd={commit}
+          onTransitionEnd={commit}
         >
           {holding ? "Keep holding" : "Hold to restart"}
         </button>

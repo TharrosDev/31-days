@@ -1,4 +1,5 @@
 import { Martian_Mono, Unbounded } from "next/font/google";
+import { SITE_TITLE } from "../lib/config";
 import { WORLD_PREF } from "../lib/storage";
 import "./globals.css";
 
@@ -9,7 +10,7 @@ const description = "744 hours. One countdown. An idiot in motion goes farther t
 
 export const metadata = {
   metadataBase: new URL("https://31-days-weld.vercel.app"),
-  title: "31 Days to Tomorrow",
+  title: SITE_TITLE,
   description,
   openGraph: { type: "website", url: "/", title: "31 days to tomorrow", description },
   twitter: { card: "summary", title: "31 days to tomorrow", description }

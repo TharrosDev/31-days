@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { DAY_MS, bestMs, readAttempts, readHistory, readPref, readSince, saveHistory } from "../../lib/storage";
-import { formatRange, formatSpan } from "../../lib/format";
+import { DAY_MS, bestMs, exportBackup, parseBackup, readAttempts, readHistory, readPref, readSince, restoreBackup, saveHistory } from "../../lib/storage";
+import { formatDate, formatRange, formatSpan } from "../../lib/format";
 import { useDocumentTitle } from "../../lib/title";
 import { WORLD_IDS } from "../../lib/worlds";
 import Sky from "../Sky";
@@ -19,9 +19,12 @@ export default function Completed() {
   const [life, setLife] = useState(null);
   const [world, setWorld] = useState("night");
 
-  useEffect(() => {
+  // Reads everything from this browser; runs again after a backup is restored.
+  function load() {
     setLife({ attempts: readAttempts(), since: readSince(), now: Date.now() });
-    setWorld(readPref("world", WORLD_IDS));
+    const savedWorld = readPref("world", WORLD_IDS);
+    setWorld(savedWorld);
+    document.documentElement.dataset.world = savedWorld;
     const runs = readHistory();
     // Open on the newest unrated run, else the newest run.
     let open = runs.length - 1;
@@ -33,7 +36,10 @@ export default function Completed() {
     }
     setHistory(runs);
     setSelected(Math.max(0, open));
-  }, []);
+    setSaved("");
+  }
+
+  useEffect(load, []);
 
   const run = history?.[selected];
   const number = selected + 1;
@@ -56,6 +62,11 @@ export default function Completed() {
     <>
       <Sky progress={1} world={world} streak={history?.length ?? 0} />
       <main className={styles.app}>
+        <header className={styles.top}>
+          <Link className={styles.brand} href="/" aria-label="31 days to tomorrow, back to the countdown">
+            <span className={styles.brandNum}>31</span> days to tomorrow
+          </Link>
+        </header>
         <section className={styles.content} aria-label="Completed 31-day runs">
           {history === null ? null : !run ? (
             <>
@@ -64,6 +75,7 @@ export default function Completed() {
                 <p className={styles.empty}>When your 31 days run out, they land here to be rated, and the countdown starts again.</p>
               </div>
               {life && <Lifetime history={history} {...life} />}
+              <Backup onRestore={load} />
               <BackLink />
             </>
           ) : (
@@ -107,6 +119,7 @@ export default function Completed() {
                 </div>
               </div>
 
+              <Backup onRestore={load} />
               <BackLink />
             </>
           )}
@@ -124,7 +137,7 @@ function BackLink() {
   );
 }
 
-// Totals across every attempt, then the attempts themselves as a ridge: each peak is how long one lasted.
+// Totals across every attempt, then the attempts themselves as a mountain range: each peak is how long one lasted.
 function Lifetime({ history, attempts, since, now }) {
   const current = Math.max(0, now - since);
   const lengths = [...attempts.map(a => a.end - a.start), current];
@@ -137,9 +150,12 @@ function Lifetime({ history, attempts, since, now }) {
   ];
 
   const top = Math.max(...lengths, DAY_MS);
-  const x = i => (lengths.length === 1 ? CHART_W / 2 : (i / (lengths.length - 1)) * (CHART_W - 24) + 12);
-  const y = ms => 112 - (ms / top) * 96;
-  const line = lengths.map((ms, i) => (i ? "L" : "M") + x(i).toFixed(1) + " " + y(ms).toFixed(1)).join("");
+  const slot = CHART_W / lengths.length;
+  const x = i => (i + 0.5) * slot;
+  const y = ms => 118 - (ms / top) * 92;
+  // Valleys sit between neighbouring peaks, a little above the baseline so the range reads as one ridge.
+  const line = "M0 118" + lengths.map((ms, i) => "L" + x(i).toFixed(1) + " " + y(ms).toFixed(1) + (i < lengths.length - 1 ? "L" + ((i + 1) * slot).toFixed(1) + " 112" : "")).join("") + "L" + CHART_W + " 118";
+  const labelled = lengths.length <= 16;
 
   return (
     <div className={styles.history}>
@@ -155,18 +171,34 @@ function Lifetime({ history, attempts, since, now }) {
 
       {attempts.length > 0 && (
         <>
-          <svg
-            className={styles.chart}
-            viewBox={"0 0 " + CHART_W + " 120"}
-            role="img"
-            aria-label={"Attempt lengths, oldest first: " + lengths.map((ms, i) => (i === lengths.length - 1 ? "now " : "") + formatSpan(ms)).join(", ")}
-          >
-            <path className={styles.ridge} d={line + "L" + x(lengths.length - 1) + " 120L" + x(0) + " 120Z"} />
-            <path className={styles.ridgeLine} d={line} />
-            {lengths.map((ms, i) => (
-              <circle key={i} className={i === lengths.length - 1 ? styles.now : styles.peak} cx={x(i)} cy={y(ms)} r={i === lengths.length - 1 ? 4 : 3} />
-            ))}
-          </svg>
+          <div className={styles.ridgeWrap}>
+            <svg
+              className={styles.chart}
+              viewBox={"0 0 " + CHART_W + " 120"}
+              role="img"
+              aria-label={"Attempt lengths, oldest first: " + lengths.map((ms, i) => (i === lengths.length - 1 ? "now " : "") + formatSpan(ms)).join(", ")}
+            >
+              <path className={styles.ridge} d={line + "L" + CHART_W + " 120L0 120Z"} />
+              <path className={styles.ridgeLine} d={line} />
+            </svg>
+            {/* Markers and labels are HTML so their text stays the same size however narrow the chart gets. */}
+            <div className={styles.peaks} aria-hidden="true">
+              {lengths.map((ms, i) => (
+                <span
+                  key={i}
+                  className={i === lengths.length - 1 ? styles.peakMark + " " + styles.isNow : styles.peakMark}
+                  style={{ left: (x(i) / CHART_W) * 100 + "%", top: (y(ms) / 120) * 100 + "%" }}
+                >
+                  {labelled && (
+                    <span className={styles.peakLabel}>
+                      {i === lengths.length - 1 ? "Now " : ""}
+                      {Math.floor(ms / DAY_MS)}d
+                    </span>
+                  )}
+                </span>
+              ))}
+            </div>
+          </div>
           <ol className={styles.runs} reversed>
             {[...attempts].reverse().map(attempt => (
               <li key={attempt.end} className={styles.run}>
@@ -187,27 +219,119 @@ function RatingTrend({ history }) {
   const rated = history.map((run, i) => ({ n: i + 1, rating: run.rating })).filter(run => run.rating !== null);
   if (rated.length < 2) return null;
   const x = i => (i / (rated.length - 1)) * (CHART_W - 24) + 12;
-  const y = rating => 92 - ((rating - 1) / 9) * 80;
+  const y = rating => 92 - ((rating - 1) / 9) * 76;
 
   return (
     <div className={styles.history}>
       <span className={styles.sectionLabel}>Ratings</span>
-      <svg
-        className={styles.chart}
-        viewBox={"0 0 " + CHART_W + " 100"}
-        role="img"
-        aria-label={"Ratings by run: " + rated.map(run => "run " + run.n + ", " + run.rating).join("; ")}
-      >
-        <path className={styles.ridgeLine} d={rated.map((run, i) => (i ? "L" : "M") + x(i) + " " + y(run.rating)).join("")} />
-        {rated.map((run, i) => (
-          <g key={run.n}>
-            <circle className={styles.peak} cx={x(i)} cy={y(run.rating)} r={3.5} />
-            <text className={styles.chartLabel} x={x(i)} y={y(run.rating) - 10} textAnchor="middle">
-              {run.rating}
-            </text>
-          </g>
-        ))}
-      </svg>
+      <div className={styles.ridgeWrap}>
+        <svg
+          className={styles.chart}
+          viewBox={"0 0 " + CHART_W + " 100"}
+          role="img"
+          aria-label={"Ratings by run: " + rated.map(run => "run " + run.n + ", " + run.rating).join("; ")}
+        >
+          <path className={styles.ridgeLine} d={rated.map((run, i) => (i ? "L" : "M") + x(i) + " " + y(run.rating)).join("")} />
+        </svg>
+        <div className={styles.peaks} aria-hidden="true">
+          {rated.map((run, i) => (
+            <span key={run.n} className={styles.peakMark} style={{ left: (x(i) / CHART_W) * 100 + "%", top: y(run.rating) + "%" }}>
+              <span className={styles.peakLabel}>{run.rating}</span>
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const plural = (n, word) => n + " " + word + (n === 1 ? "" : "s");
+
+// Everything lives in this browser only, so offer a file to keep and a way to bring it back.
+function Backup({ onRestore }) {
+  const [pending, setPending] = useState(null);
+  const [note, setNote] = useState("");
+  const fileRef = useRef(null);
+  const restoreRef = useRef(null);
+  const cancelRef = useRef(null);
+
+  useEffect(() => {
+    if (pending) cancelRef.current?.focus();
+  }, [pending]);
+
+  function download() {
+    const url = URL.createObjectURL(new Blob([JSON.stringify(exportBackup(), null, 2)], { type: "application/json" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "31-days-backup-" + new Date().toISOString().slice(0, 10) + ".json";
+    link.click();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setPending(null);
+    setNote("Backup saved to your downloads.");
+  }
+
+  async function pick(event) {
+    const file = event.target.files?.[0];
+    event.target.value = ""; // so the same file can be picked again
+    if (!file) return;
+    const backup = parseBackup(await file.text().catch(() => null));
+    setPending(backup);
+    setNote(backup ? "" : "That file isn't a 31 days backup. Pick the .json file you downloaded here.");
+  }
+
+  function restore() {
+    if (!restoreBackup(pending)) return setNote("Couldn't restore. This browser is blocking storage.");
+    const from = pending.exportedAt;
+    setPending(null);
+    onRestore();
+    setNote("Restored" + (from ? " the backup from " + formatDate(from) : "") + ".");
+    restoreRef.current?.focus();
+  }
+
+  return (
+    <div className={styles.history}>
+      <span className={styles.sectionLabel} id="backup-label">
+        Backup
+      </span>
+      <p className={styles.backupText}>Your countdown, runs and attempts live only in this browser. Keep a copy, or move them to another device.</p>
+      <div className={styles.actions} role="group" aria-labelledby="backup-label">
+        <button type="button" className={styles.action} onClick={download}>
+          Download backup
+        </button>
+        <button ref={restoreRef} type="button" className={styles.action} onClick={() => fileRef.current?.click()}>
+          Restore from file
+        </button>
+        <input ref={fileRef} type="file" accept="application/json,.json" className={styles.srOnly} tabIndex={-1} aria-hidden="true" onChange={pick} />
+      </div>
+
+      {pending && (
+        <div className={styles.confirm} role="group" aria-labelledby="restore-label">
+          <p id="restore-label">
+            Replace everything in this browser with the backup{pending.exportedAt ? " from " + formatDate(pending.exportedAt) : ""}? It holds{" "}
+            {plural(pending.history.length, "completed run")} and {plural(pending.attempts.length, "attempt")}.
+          </p>
+          <div className={styles.actions}>
+            <button
+              ref={cancelRef}
+              type="button"
+              className={styles.action}
+              onClick={() => {
+                setPending(null);
+                restoreRef.current?.focus();
+              }}
+            >
+              Cancel
+            </button>
+            <button type="button" className={styles.action + " " + styles.primary} onClick={restore}>
+              Replace
+            </button>
+          </div>
+        </div>
+      )}
+
+      <p className={styles.saved} aria-live="polite">
+        {note}
+      </p>
     </div>
   );
 }
