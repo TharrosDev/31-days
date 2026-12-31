@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,23 +18,15 @@ import {
   takeMoment
 } from "../lib/storage";
 import { QUOTE, SITE_TITLE, TOTAL_DAYS } from "../lib/config";
-import { formatRange, pad } from "../lib/format";
+import { fitNumber } from "../lib/fit";
+import { pad } from "../lib/format";
 import { useDocumentTitle } from "../lib/title";
 import { WORLDS, WORLD_IDS } from "../lib/worlds";
 import Restart from "./Restart";
-import Sky from "./Sky";
 import styles from "./page.module.css";
 
 const UNITS = ["hours", "days", "minutes", "sunrises"];
 const MILESTONES = { 7: "One week down.", 14: "Two weeks down.", 21: "Three weeks down. Ten days to go." };
-
-// Moon phase glyph for the end of each day: a crescent on day 1, full on day 31. Lit side on the right.
-const PHASE_R = 9;
-const PHASES = Array.from({ length: TOTAL_DAYS }, (_, i) => {
-  const lit = (i + 1) / TOTAL_DAYS;
-  const rx = Math.abs(1 - 2 * lit) * PHASE_R;
-  return "M0 " + -PHASE_R + "A" + PHASE_R + " " + PHASE_R + " 0 0 1 0 " + PHASE_R + "A" + rx.toFixed(2) + " " + PHASE_R + " 0 0 " + (lit < 0.5 ? 0 : 1) + " 0 " + -PHASE_R + "Z";
-});
 
 // shortcut: sunrise is fixed at 6:00 local time; use real sunrise times for the visitor's latitude if that matters.
 function sunrises(now, deadline) {
@@ -46,26 +38,26 @@ function sunrises(now, deadline) {
   return { count, next: next.getTime() };
 }
 
-// The big number and the clock beside it, in the chosen unit.
+// The big number, and the rest of the time in the chosen unit.
 function reading(unit, remainingMs, now) {
   const s = Math.floor(remainingMs / 1000);
   if (unit === "days") {
-    return { value: Math.floor(s / 86400), label: ["Days", "remaining"], parts: [[pad(Math.floor(s / 3600) % 24), "Hr"], [pad(Math.floor(s / 60) % 60), "Min"]] };
+    return { value: Math.floor(s / 86400), parts: [[pad(Math.floor(s / 3600) % 24), "hr"], [pad(Math.floor(s / 60) % 60), "min"]] };
   }
   if (unit === "minutes") {
-    return { value: Math.floor(s / 60).toLocaleString(), label: ["Minutes", "remaining"], parts: [[pad(s % 60), "Sec"]] };
+    return { value: Math.floor(s / 60).toLocaleString("en").replace(",", "\u2009"), parts: [[pad(s % 60), "sec"]] };
   }
   if (unit === "sunrises") {
     const { count, next } = sunrises(now, now + remainingMs);
     const wait = Math.floor((next - now) / 1000);
-    return { value: count, label: ["Sunrises", "to go"], parts: [[pad(Math.floor(wait / 3600)), "Next in"], [pad(Math.floor(wait / 60) % 60), "Min"]] };
+    return { value: count, label: "Next sunrise in", parts: [[pad(Math.floor(wait / 3600)), "hr"], [pad(Math.floor(wait / 60) % 60), "min"]] };
   }
-  return { value: Math.floor(s / 3600), label: ["Hours", "remaining"], parts: [[pad(Math.floor(s / 60) % 60), "Min"], [pad(s % 60), "Sec"]] };
+  return { value: Math.floor(s / 3600), parts: [[pad(Math.floor(s / 60) % 60), "min"], [pad(s % 60), "sec"]] };
 }
 
 export default function Countdown() {
   const router = useRouter();
-  const skyRef = useRef(null);
+  const fieldRef = useRef(null);
   const numberRef = useRef(null);
   // All stay empty on the server; the run only exists in the visitor's browser.
   const [deadline, setDeadline] = useState(null);
@@ -77,11 +69,9 @@ export default function Countdown() {
   const [unit, setUnit] = useState("hours");
   const [world, setWorld] = useState("night");
   const [preview, setPreview] = useState(null);
+  const [dragging, setDragging] = useState(false);
   const [moment, setMoment] = useState(null);
   const [finale, setFinale] = useState(false);
-  const tickRef = useRef(null);
-  const lastTick = useRef(null);
-  const lastHours = useRef(null);
 
   useEffect(() => {
     setHistory(readHistory());
@@ -137,11 +127,11 @@ export default function Countdown() {
     };
   }, [runKey]);
 
-  // The run is complete (and already logged): let the sunrise play, then move on.
+  // The run is complete (and already logged): let the page fill with light, then move on.
   useEffect(() => {
     if (!finale) return;
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const id = window.setTimeout(() => router.replace("/complete"), still ? 2000 : 6500);
+    const id = window.setTimeout(() => router.replace("/complete"), still ? 1200 : 2600);
     return () => window.clearTimeout(id);
   }, [finale, router]);
 
@@ -156,8 +146,6 @@ export default function Countdown() {
   const fullDays = ready ? Math.floor((now - runStart) / DAY_MS) : 0;
   // Index of the current day (0-30); -1 before the deadline is known.
   const dayIndex = ready ? Math.min(TOTAL_DAYS - 1, Math.max(0, fullDays)) : -1;
-  const shown = reading(ready ? unit : "hours", remainingMs, now ?? 0);
-  const tickValue = shown.parts[shown.parts.length - 1][0];
 
   const countUp = ready ? Math.max(0, now - since) : 0;
   const best = bestMs(attempts);
@@ -167,49 +155,44 @@ export default function Countdown() {
   const ghostIndex = ready && !newRecord ? Math.ceil((since + best - runStart) / DAY_MS) - 1 : -1;
 
   const previewIndex = preview === null ? -1 : Math.min(TOTAL_DAYS - 1, Math.floor(preview * TOTAL_DAYS));
+  const filled = finale ? 1 : preview ?? progress;
+  // While previewing, the readings show what will be left on that day.
+  const shown =
+    preview === null
+      ? reading(ready ? unit : "hours", remainingMs, now ?? 0)
+      : reading(unit, (1 - preview) * DURATION_MS, runStart + preview * DURATION_MS);
   const trackDay = (preview === null ? Math.max(0, dayIndex) : previewIndex) + 1;
 
   useDocumentTitle(ready ? totalHours + "h " + pad(minutes) + "m · " + SITE_TITLE : null);
 
-  useEffect(() => {
+  // Before paint, so the number never shows at the wrong size; again once the real font has loaded.
+  useLayoutEffect(() => {
     if (!ready) return;
-    const changed = lastTick.current !== null && lastTick.current !== tickValue;
-    lastTick.current = tickValue;
-    const el = tickRef.current;
-    if (!changed || !el || typeof el.animate !== "function") return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate(
-      [
-        { opacity: 0.35, filter: "blur(3px)", transform: "translateY(-3px)" },
-        { opacity: 1, filter: "blur(0)", transform: "translateY(0)" }
-      ],
-      { duration: 420, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
-    );
-  }, [ready, tickValue]);
+    const fit = () => numberRef.current && fitNumber(numberRef.current);
+    fit();
+    document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [ready, shown.value]);
 
-  // Every hour that falls, a meteor falls.
+  // Where the light is, so the completed page can carry on from here.
   useEffect(() => {
-    if (!ready) return;
-    if (lastHours.current !== null && totalHours < lastHours.current) skyRef.current?.meteors(1, 0);
-    lastHours.current = totalHours;
-  }, [ready, totalHours]);
+    if (ready) document.documentElement.style.setProperty("--lit", filled);
+  }, [ready, filled]);
 
   // One-time moments: a new PR, and days 7, 14 and 21 of each run.
   useEffect(() => {
     if (!ready || finale) return;
-    const sky = skyRef.current;
     if (newRecord && takeMoment("pr:" + since)) {
       setMoment("New PR. Past " + Math.floor(best / DAY_MS) + " days.");
-      sky?.aurora(10);
-      sky?.meteors(16, 7);
+      surge();
       return;
     }
     const mark = [21, 14, 7].find(days => fullDays >= days);
     if (!mark || !takeMoment("day" + mark + ":" + deadline)) return;
     [7, 14].filter(days => days < mark).forEach(days => takeMoment("day" + days + ":" + deadline));
     setMoment(MILESTONES[mark]);
-    if (mark !== 14) sky?.meteors(mark === 7 ? 14 : 10, 6);
-    if (mark !== 7) sky?.aurora(10);
+    surge();
   }, [ready, finale, newRecord, best, since, fullDays, deadline]);
 
   useEffect(() => {
@@ -218,19 +201,20 @@ export default function Countdown() {
     return () => window.clearTimeout(id);
   }, [moment]);
 
-  function cycleUnit() {
-    const next = UNITS[(UNITS.indexOf(unit) + 1) % UNITS.length];
+  // A milestone: light runs all the way across to day 31, then settles back to today.
+  function surge() {
+    const el = fieldRef.current;
+    if (!el || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    el.animate([{}, { transform: "scaleX(1)", offset: 0.5 }, {}], { duration: 3600, delay: 1200, easing: "cubic-bezier(0.65, 0, 0.35, 1)" });
+  }
+
+  function chooseUnit(next) {
+    if (next === unit) return;
     setUnit(next);
     savePref("unit", next);
     const el = numberRef.current;
     if (!el || typeof el.animate !== "function" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    el.animate(
-      [
-        { opacity: 0, filter: "blur(14px)", transform: "scale(0.97)" },
-        { opacity: 1, filter: "blur(0)", transform: "none" }
-      ],
-      { duration: 650, easing: "cubic-bezier(0.16, 1, 0.3, 1)" }
-    );
+    el.animate([{ clipPath: "inset(-10% 100% -10% 0)" }, { clipPath: "inset(-10% -5% -10% 0)" }], { duration: 700, easing: "cubic-bezier(0.16, 1, 0.3, 1)" });
   }
 
   function chooseWorld(id) {
@@ -244,7 +228,6 @@ export default function Countdown() {
     setAttempts(readAttempts());
     setSince(readSince());
     setPreview(null);
-    skyRef.current?.eclipse();
     setRunKey(key => key + 1);
     return true;
   }
@@ -263,191 +246,151 @@ export default function Countdown() {
     setPreview((Math.min(TOTAL_DAYS - 1, Math.max(0, from + step)) + 0.5) / TOTAL_DAYS);
   }
 
+
+  const release = () => {
+    setDragging(false);
+    setPreview(null);
+  };
+
   return (
-    <>
-      <Sky ref={skyRef} progress={preview ?? (ready ? progress : null)} world={world} streak={history.length} sunrise={finale} />
-      <PastStars history={history} />
+    // Drawn in pure black and white so everything can invert where the light's edge crosses it; .tint then recolours the result.
+    <div className={styles.stage}>
+      <div
+        ref={fieldRef}
+        className={dragging ? styles.field + " " + styles.dragging : styles.field}
+        style={{ transform: "scaleX(" + (ready ? filled : "var(--lit, 0)") + ")" }}
+      />
+
+      <div
+        className={styles.days}
+        role="slider"
+        tabIndex={0}
+        aria-label="Drag to preview any day"
+        aria-valuemin={1}
+        aria-valuemax={TOTAL_DAYS}
+        aria-valuenow={trackDay}
+        aria-valuetext={preview === null ? "Day " + trackDay + ", today" : "Previewing day " + trackDay}
+        onPointerDown={event => {
+          if (event.button > 0) return;
+          event.currentTarget.setPointerCapture(event.pointerId);
+          setDragging(true);
+          previewAt(event);
+        }}
+        onPointerMove={event => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) previewAt(event);
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        onKeyDown={previewKey}
+        onBlur={release}
+      >
+        {Array.from({ length: TOTAL_DAYS }, (_, i) => (
+          <span
+            key={i}
+            className={[styles.day, i === dayIndex && styles.isToday, i === previewIndex && styles.isPreview, i === ghostIndex && styles.isGhost]
+              .filter(Boolean)
+              .join(" ")}
+          >
+            <span aria-hidden="true">{i === ghostIndex ? "PR" : i + 1}</span>
+          </span>
+        ))}
+      </div>
+
+      {ready && !finale && <div className={styles.minute} style={{ "--at": -((now / 1000) % 60) + "s" }} key={runKey} aria-hidden="true" />}
+
       {/* Busy until the browser's own run is read, so the 744-hour placeholder never shows */}
       <main className={finale ? styles.app + " " + styles.finale : styles.app} aria-busy={!ready}>
         <header className={styles.top}>
-          <h1>
-            <span className={styles.brandNum}>31</span> days <span className={styles.brandTail}>to tomorrow</span>
-          </h1>
-          <div className={styles.topRight}>
-            <div className={styles.worlds} role="group" aria-label="Sky">
-              {WORLDS.map(option => (
-                <button
-                  key={option.id}
-                  type="button"
-                  className={styles.world}
-                  style={{ "--swatch": option.swatch }}
-                  aria-pressed={option.id === world}
-                  aria-label={option.name}
-                  title={option.name}
-                  onClick={() => chooseWorld(option.id)}
-                />
-              ))}
-            </div>
-            <Link
-              className={styles.streak}
-              href="/complete"
-              aria-label={"Streak: " + history.length + " completed 31-day " + (history.length === 1 ? "run" : "runs") + ". View and rate them."}
-            >
-              <span className={styles.streakDot} aria-hidden="true" />
-              <span className={styles.streakWord}>Streak</span> <strong>{history.length}</strong>
-            </Link>
+          <h1>31 days to tomorrow</h1>
+          <div className={styles.options} role="group" aria-label="Colour">
+            {WORLDS.map(option => (
+              <button key={option.id} type="button" className={styles.option} aria-pressed={option.id === world} onClick={() => chooseWorld(option.id)}>
+                {option.name}
+              </button>
+            ))}
           </div>
+          <Link
+            className={styles.link}
+            href="/complete"
+            aria-label={"Streak: " + history.length + " completed 31-day " + (history.length === 1 ? "run" : "runs") + ". View and rate them."}
+          >
+            Streak {history.length}
+          </Link>
         </header>
 
         <section className={styles.center} aria-label="Countdown to tomorrow">
-          <div className={styles.reading}>
-            <p className={styles.moment} role="status">
-              {moment && (
-                <span key={moment} className={styles.momentText}>
-                  {moment}
-                </span>
-              )}
-            </p>
-            <div
-              className={styles.countdown}
-              role="timer"
-              aria-live="off"
-              aria-label={totalHours + " total hours, " + minutes + " minutes and " + seconds + " seconds remaining"}
-            >
-              <button
-                ref={numberRef}
-                type="button"
-                className={styles.hoursNumber}
-                style={{ "--len": String(shown.value).length }}
-                onClick={cycleUnit}
-                title="Change units"
-                aria-label={"Showing " + shown.label[0].toLowerCase() + ". Change units."}
-              >
-                {shown.value}
-              </button>
-
-              <div className={styles.side}>
-                {/* The label cycles too (for pointers; the number is the keyboard control), and its dots show there are four units */}
-                <span className={styles.hoursLabel} onClick={cycleUnit}>
-                  {shown.label[0]}{" "}
-                  <br />
-                  {shown.label[1]}
-                  <span className={styles.unitDots} aria-hidden="true">
-                    {UNITS.map(option => (
-                      <span key={option} className={option === (ready ? unit : "hours") ? styles.unitDot + " " + styles.isOn : styles.unitDot} />
-                    ))}
-                  </span>
-                </span>
-                <div className={styles.clock}>
-                  {shown.parts.map(([value], i) => (
-                    <span key={i} className={styles.clockPart}>
-                      {i > 0 && <span className={styles.clockSep} aria-hidden="true">:</span>}
-                      <span className={i === shown.parts.length - 1 ? styles.clockValue + " " + styles.clockTick : styles.clockValue} ref={i === shown.parts.length - 1 ? tickRef : null}>
-                        {value}
-                      </span>
-                    </span>
-                  ))}
-                </div>
-                <div className={styles.clockLabels} aria-hidden="true">
-                  {shown.parts.map(([, label]) => (
-                    <span key={label}>{label}</span>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div className={styles.progress}>
-            <div className={styles.progressMeta}>
-              <span className={styles.label}>
-                Day <strong>{trackDay}</strong> / 31
-              </span>
-              <span className={styles.label}>
-                {preview === null ? (
-                  <>
-                    <strong>{(progress * 100).toFixed(1)}%</strong> spent
-                  </>
-                ) : (
-                  <strong className={styles.accent}>Preview</strong>
-                )}
-              </span>
-            </div>
-            <div
-              className={styles.dayTrack}
-              role="slider"
-              tabIndex={0}
-              aria-label="Drag to see the moon on any day"
-              aria-valuemin={1}
-              aria-valuemax={TOTAL_DAYS}
-              aria-valuenow={trackDay}
-              aria-valuetext={preview === null ? "Day " + trackDay + ", today" : "Previewing day " + trackDay}
-              onPointerDown={event => {
-                event.currentTarget.setPointerCapture(event.pointerId);
-                previewAt(event);
-              }}
-              onPointerMove={event => {
-                if (event.currentTarget.hasPointerCapture(event.pointerId)) previewAt(event);
-              }}
-              onPointerUp={() => setPreview(null)}
-              onPointerCancel={() => setPreview(null)}
-              onKeyDown={previewKey}
-              onBlur={() => setPreview(null)}
-            >
-              {Array.from({ length: TOTAL_DAYS }, (_, i) => (
-                <span
-                  key={i}
-                  style={{ "--i": i }}
-                  className={[
-                    styles.day,
-                    i < dayIndex && styles.isPast,
-                    i === dayIndex && styles.isToday,
-                    i === previewIndex && styles.isPreview,
-                    i === ghostIndex && styles.isGhost
-                  ]
-                    .filter(Boolean)
-                    .join(" ")}
-                >
-                  <svg className={styles.phase} viewBox="-10 -10 20 20" aria-hidden="true">
-                    <circle r={PHASE_R} />
-                    <path d={PHASES[i]} />
-                  </svg>
-                  <span className={styles.dayNum} aria-hidden="true">
-                    {i === ghostIndex ? "PR" : i + 1}
-                  </span>
-                </span>
+          <div className={styles.above}>
+            <div className={styles.options} role="group" aria-label="Count in">
+              {UNITS.map(option => (
+                <button key={option} type="button" className={styles.option} aria-pressed={option === (ready ? unit : "hours")} onClick={() => chooseUnit(option)}>
+                  {option[0].toUpperCase() + option.slice(1)}
+                </button>
               ))}
             </div>
+            <p className={styles.moment} role="status">
+              {moment}
+            </p>
+            {!moment && (
+              <p className={styles.dayLine}>
+                {preview === null ? (
+                  <>
+                    Day {trackDay} of 31 <span className={styles.quiet}>{(progress * 100).toFixed(1)}% spent</span>
+                  </>
+                ) : (
+                  <>
+                    Day {trackDay} of 31 <span className={styles.quiet}>Preview</span>
+                  </>
+                )}
+              </p>
+            )}
+          </div>
+
+          <div
+            className={styles.countdown}
+            role="timer"
+            aria-live="off"
+            aria-label={totalHours + " total hours, " + minutes + " minutes and " + seconds + " seconds remaining"}
+          >
+            <span ref={numberRef} className={styles.number}>
+              {shown.value}
+            </span>
           </div>
         </section>
 
         <footer className={styles.bottom}>
-          <blockquote className={styles.quote}>
-            <span className={styles.quoteMark} aria-hidden="true">“</span>
-            {QUOTE}.
-          </blockquote>
-
-          <div className={styles.since}>
-            <SinceRestart since={since} />
-            <div className={styles.sinceBlock}>
-              <span className={styles.label}>{newRecord ? <strong className={styles.accent}>New PR</strong> : "PR"}</span>
-              <span className={styles.sinceValue}>{prDays}d</span>
-            </div>
-            {ready && !finale && <Restart since={since} onRestart={restart} />}
+          <div className={styles.fact}>
+            <span className={styles.quiet}>{shown.label ?? "And"}</span>
+            <span className={styles.clock}>
+              {shown.parts.map(([value, label]) => (
+                <span key={label}>
+                  <span className={label === "sec" ? styles.digits : undefined}>{value}</span> <small>{label}</small>
+                </span>
+              ))}
+            </span>
           </div>
+          <SinceRestart since={since} />
+          <div className={styles.fact}>
+            <span className={styles.quiet}>{newRecord ? "New PR" : "PR"}</span>
+            <span className={styles.value}>{prDays}d</span>
+          </div>
+          <blockquote className={styles.quote}>{QUOTE}.</blockquote>
+          <div className={styles.restartSlot}>{ready && !finale && <Restart since={since} onRestart={restart} />}</div>
         </footer>
       </main>
-    </>
+
+      <div className={styles.tint} aria-hidden="true" />
+    </div>
   );
 }
 
 function SinceRestart({ since }) {
-  const [text, setText] = useState("0d 00h 00m 00s");
+  const [parts, setParts] = useState([]);
 
   useEffect(() => {
     if (since === null) return;
     function render() {
       const s = Math.max(0, Math.floor((Date.now() - since) / 1000));
-      setText(Math.floor(s / 86400) + "d " + pad(Math.floor(s / 3600) % 24) + "h " + pad(Math.floor(s / 60) % 60) + "m " + pad(s % 60) + "s");
+      setParts([[Math.floor(s / 86400), "d"], [pad(Math.floor(s / 3600) % 24), "h"], [pad(Math.floor(s / 60) % 60), "m"], [pad(s % 60), "s"]]);
     }
     render();
     const id = window.setInterval(render, 1000);
@@ -455,45 +398,16 @@ function SinceRestart({ since }) {
   }, [since]);
 
   return (
-    <div className={styles.sinceBlock}>
-      <span className={styles.label}>Stand on it</span>
-      <span className={styles.sinceValue} role="timer" aria-label="Time since this attempt began">
-        {text}
+    <div className={styles.fact}>
+      <span className={styles.quiet}>Stand on it</span>
+      <span className={styles.value} role="timer" aria-label="Time since this attempt began">
+        {parts.map(([value, unit]) => (
+          <span key={unit}>
+            <span className={unit === "s" ? styles.digits : undefined}>{value}</span>
+            {unit}{" "}
+          </span>
+        ))}
       </span>
-    </div>
-  );
-}
-
-const scatter = (value, salt) => Math.abs((Math.sin(value * salt) * 43758.5453) % 1);
-
-// Each completed run is a star, brighter the higher it was rated. Placed by its end time so it never moves.
-function PastStars({ history }) {
-  const [open, setOpen] = useState(null);
-  if (history.length === 0) return null;
-
-  return (
-    <div className={styles.stars}>
-      {history.map((run, i) => {
-        const x = 6 + scatter(run.end, 1) * 88;
-        const y = 10 + scatter(run.end, 1.37) * 13;
-        const score = run.rating === null ? "unrated" : run.rating + "/10";
-        return (
-          <button
-            key={run.end}
-            type="button"
-            className={x < 30 ? styles.star + " " + styles.starLeft : x > 70 ? styles.star + " " + styles.starRight : styles.star}
-            style={{ left: x + "%", top: y + "%", "--glow": (run.rating === null ? 3 : 4 + run.rating * 1.4) + "px" }}
-            aria-label={"Run " + (i + 1) + ", " + formatRange(run) + ", " + score}
-            aria-expanded={open === i}
-            onClick={() => setOpen(open === i ? null : i)}
-            onBlur={() => setOpen(null)}
-          >
-            <span className={styles.starTip} aria-hidden="true">
-              Run {i + 1} · {formatRange(run)} · {score}
-            </span>
-          </button>
-        );
-      })}
     </div>
   );
 }
