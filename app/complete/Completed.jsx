@@ -35,6 +35,11 @@ export default function Completed() {
 
   useEffect(load, []);
 
+  // Going back, the countdown's light recedes from here to today.
+  useEffect(() => {
+    if (history) document.documentElement.style.setProperty("--lit", history.length ? 1 : 0);
+  }, [history]);
+
   const run = history?.[selected];
   const number = selected + 1;
 
@@ -53,8 +58,10 @@ export default function Completed() {
   }
 
   return (
-    // Every finished run leaves the page fully lit; before the first one it is still dark.
+    // Every finished run leaves the page fully lit; before the first one it is dark.
+    // The light starts wherever the countdown left it and carries on from there.
     <main className={history?.length === 0 ? styles.app + " " + styles.unlit : styles.app}>
+      <div className={styles.field} style={{ transform: "scaleX(" + (history === null ? "var(--lit, 0)" : history.length ? 1 : 0) + ")" }} />
       <header className={styles.top}>
         <Link className={styles.brand} href="/" aria-label="31 days to tomorrow, back to the countdown">
           31 days to tomorrow

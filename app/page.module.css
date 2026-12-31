@@ -73,14 +73,22 @@
   align-items: flex-end;
   justify-content: center;
   padding-bottom: max(14px, env(safe-area-inset-bottom));
-  border-right: 1px solid #1c1c1c;
+  border-right: 1px solid #131313;
   color: var(--quiet);
   font-size: 12px;
   line-height: 1;
 }
 
+.day:nth-child(7n) {
+  border-right-color: #333;
+}
+
 .day:last-child {
   border-right: 0;
+}
+
+.day:hover {
+  color: #fff;
 }
 
 .day.isToday,
@@ -113,11 +121,7 @@
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(20px, 3.4vh, 36px);
   width: 100%;
-  padding:
-    max(24px, env(safe-area-inset-top))
-    max(var(--pad), env(safe-area-inset-right))
-    calc(max(14px, env(safe-area-inset-bottom)) + 44px)
-    max(var(--pad), env(safe-area-inset-left));
+  padding: max(24px, env(safe-area-inset-top)) 0 calc(max(14px, env(safe-area-inset-bottom)) + 44px);
   pointer-events: none;
 }
 
@@ -133,16 +137,41 @@
 
 .quiet {
   color: var(--quiet);
+  white-space: nowrap;
 }
 
-.top {
-  display: flex;
+/* Each row hangs from the week lines behind it */
+.top,
+.above,
+.bottom {
+  display: grid;
+  grid-template-columns: var(--weeks);
+}
+
+.top > *,
+.above > *,
+.bottom > * {
+  padding-inline: var(--pad) 8px;
+}
+
+.top,
+.above {
   align-items: baseline;
-  gap: 12px clamp(24px, 3vw, 48px);
+}
+
+.top .options {
+  grid-column: 4;
+}
+
+.top .link {
+  grid-column: 5;
+  justify-self: start;
+  margin-left: var(--pad);
+  padding-inline: 0;
 }
 
 .top h1 {
-  margin: 0 auto 0 0;
+  margin: 0;
   font-size: 15px;
   font-weight: 600;
   line-height: 1.4;
@@ -208,12 +237,12 @@
   gap: clamp(18px, 3vh, 32px);
 }
 
-.above {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 24px;
+.above .options {
+  grid-column: 1 / 4;
+}
+
+.above p {
+  grid-column: 4 / 6;
 }
 
 .above p {
@@ -225,32 +254,28 @@
   margin-left: 12px;
 }
 
-.moment {
-  margin-left: auto !important;
-}
-
 .moment:empty {
   display: none;
 }
 
-/* As large as the page allows: whichever runs out first, width (by digit count) or height */
+.countdown {
+  margin-inline: var(--pad);
+}
+
+/* lib/fit.js stretches this to both margins; the size here is the tallest it may be */
 .number {
-  --digit: 0.6;
+  --other-rows: 340px;
   display: block;
   width: max-content;
-  margin-left: -0.03em;
-  font-size: min(calc((100vw - 2 * var(--pad)) / (max(2, var(--len, 3)) * var(--digit))), max(130px, calc((100svh - 352px) / 0.74)));
+  font-size: max(130px, calc((100svh - var(--other-rows)) / 0.74));
   font-weight: 500;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.03em;
   line-height: 0.74;
   white-space: nowrap;
 }
 
 .bottom {
-  display: grid;
-  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
   align-items: end;
-  gap: 24px clamp(32px, 5vw, 88px);
 }
 
 .fact {
@@ -291,8 +316,6 @@
 }
 
 .quote {
-  justify-self: end;
-  max-width: 30ch;
   margin: 0;
   font-size: 15px;
   font-weight: 500;
@@ -446,67 +469,110 @@
   }
 }
 
-@media (max-width: 1100px) {
-  .bottom {
-    grid-template-columns: auto auto 1fr;
-  }
-
-  .quote {
-    grid-column: 1 / 3;
-    justify-self: start;
-  }
-
-  .restartSlot {
-    justify-self: end;
-  }
-
-  .number {
-    font-size: min(calc((100vw - 2 * var(--pad)) / (max(2, var(--len, 3)) * var(--digit))), max(130px, calc((100svh - 420px) / 0.74)));
-  }
-}
-
-@media (max-width: 640px) {
-  .top {
-    flex-wrap: wrap;
-  }
-
+/* Tablets: the same lines, with rows sharing two weeks where one is too narrow */
+@media (max-width: 1000px) {
   .top .options {
-    order: 3;
-    width: 100%;
+    grid-column: 3 / 5;
+  }
+
+  .top .link {
+    justify-self: end;
+    margin-inline: 0 var(--pad);
   }
 
   .center {
     justify-content: center;
   }
 
-  /* Condensed figures stand taller in a narrow page */
-  .number {
-    --digit: 0.425;
-    font-stretch: 75%;
-    font-weight: 600;
+  .above .options {
+    grid-column: 1 / 3;
+  }
+
+  .above p {
+    grid-column: 3 / 6;
   }
 
   .bottom {
-    grid-template-columns: auto 1fr;
-    gap: 20px 32px;
+    row-gap: 24px;
   }
 
-  .bottom > :first-child {
-    grid-column: 1 / -1;
-  }
-
-  .bottom > :first-child .clock {
-    font-size: 40px;
+  .bottom > :nth-child(2) {
+    grid-column: 2 / 4;
   }
 
   .quote {
-    grid-column: 1;
-    max-width: 24ch;
+    grid-column: 1 / 4;
   }
 
-  /* 31 numbers don't fit; keep the two that matter */
+  .restartSlot {
+    grid-column: 4 / 6;
+  }
+
+  .number {
+    --other-rows: 410px;
+  }
+}
+
+@media (max-width: 640px) {
+  .top,
+  .above,
+  .bottom {
+    grid-template-columns: auto 1fr;
+    gap: 10px 0;
+  }
+
+  .top > *,
+  .above > *,
+  .bottom > * {
+    padding-right: var(--pad);
+  }
+
+  .top .link {
+    grid-column: 2;
+  }
+
+  .top .options,
+  .above .options,
+  .above p {
+    grid-column: 1 / -1;
+  }
+
+  .top .options {
+    grid-row: 2;
+  }
+
+  .bottom {
+    row-gap: 20px;
+  }
+
+  .bottom > :nth-child(1) {
+    grid-column: 1 / -1;
+  }
+
+  .bottom > :nth-child(1) .clock {
+    font-size: 40px;
+  }
+
+  .bottom > :nth-child(2),
+  .quote {
+    grid-column: 1;
+  }
+
+  .restartSlot {
+    grid-column: 2;
+    justify-self: end;
+  }
+
+  .number {
+    --other-rows: 480px;
+  }
+
+  /* Only the weeks are drawn, and only the two numbers that matter fit */
+  .day:not(:nth-child(7n), .isGhost) {
+    border-right-color: transparent;
+  }
+
   .day {
-    border-right-color: #161616;
     font-size: 11px;
   }
 

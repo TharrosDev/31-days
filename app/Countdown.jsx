@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -18,6 +18,7 @@ import {
   takeMoment
 } from "../lib/storage";
 import { QUOTE, SITE_TITLE, TOTAL_DAYS } from "../lib/config";
+import { fitNumber } from "../lib/fit";
 import { pad } from "../lib/format";
 import { useDocumentTitle } from "../lib/title";
 import { WORLDS, WORLD_IDS } from "../lib/worlds";
@@ -145,7 +146,6 @@ export default function Countdown() {
   const fullDays = ready ? Math.floor((now - runStart) / DAY_MS) : 0;
   // Index of the current day (0-30); -1 before the deadline is known.
   const dayIndex = ready ? Math.min(TOTAL_DAYS - 1, Math.max(0, fullDays)) : -1;
-  const shown = reading(ready ? unit : "hours", remainingMs, now ?? 0);
 
   const countUp = ready ? Math.max(0, now - since) : 0;
   const best = bestMs(attempts);
@@ -156,9 +156,29 @@ export default function Countdown() {
 
   const previewIndex = preview === null ? -1 : Math.min(TOTAL_DAYS - 1, Math.floor(preview * TOTAL_DAYS));
   const filled = finale ? 1 : preview ?? progress;
+  // While previewing, the readings show what will be left on that day.
+  const shown =
+    preview === null
+      ? reading(ready ? unit : "hours", remainingMs, now ?? 0)
+      : reading(unit, (1 - preview) * DURATION_MS, runStart + preview * DURATION_MS);
   const trackDay = (preview === null ? Math.max(0, dayIndex) : previewIndex) + 1;
 
   useDocumentTitle(ready ? totalHours + "h " + pad(minutes) + "m · " + SITE_TITLE : null);
+
+  // Before paint, so the number never shows at the wrong size; again once the real font has loaded.
+  useLayoutEffect(() => {
+    if (!ready) return;
+    const fit = () => numberRef.current && fitNumber(numberRef.current);
+    fit();
+    document.fonts?.ready.then(fit);
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, [ready, shown.value]);
+
+  // Where the light is, so the completed page can carry on from here.
+  useEffect(() => {
+    if (ready) document.documentElement.style.setProperty("--lit", filled);
+  }, [ready, filled]);
 
   // One-time moments: a new PR, and days 7, 14 and 21 of each run.
   useEffect(() => {
@@ -238,7 +258,7 @@ export default function Countdown() {
       <div
         ref={fieldRef}
         className={dragging ? styles.field + " " + styles.dragging : styles.field}
-        style={{ transform: "scaleX(" + (ready ? filled : 0) + ")" }}
+        style={{ transform: "scaleX(" + (ready ? filled : "var(--lit, 0)") + ")" }}
       />
 
       <div
@@ -331,7 +351,7 @@ export default function Countdown() {
             aria-live="off"
             aria-label={totalHours + " total hours, " + minutes + " minutes and " + seconds + " seconds remaining"}
           >
-            <span ref={numberRef} className={styles.number} style={{ "--len": String(shown.value).replace(/\D/g, "").length + (/\D/.test(shown.value) ? 0.35 : 0) }}>
+            <span ref={numberRef} className={styles.number}>
               {shown.value}
             </span>
           </div>
@@ -343,7 +363,7 @@ export default function Countdown() {
             <span className={styles.clock}>
               {shown.parts.map(([value, label]) => (
                 <span key={label}>
-                  <span className={styles.digits}>{value}</span> <small>{label}</small>
+                  <span className={label === "sec" ? styles.digits : undefined}>{value}</span> <small>{label}</small>
                 </span>
               ))}
             </span>
@@ -383,7 +403,7 @@ function SinceRestart({ since }) {
       <span className={styles.value} role="timer" aria-label="Time since this attempt began">
         {parts.map(([value, unit]) => (
           <span key={unit}>
-            <span className={unit === "d" ? undefined : styles.digits}>{value}</span>
+            <span className={unit === "s" ? styles.digits : undefined}>{value}</span>
             {unit}{" "}
           </span>
         ))}

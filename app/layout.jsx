@@ -12,7 +12,7 @@ export const metadata = {
   title: SITE_TITLE,
   description,
   openGraph: { type: "website", url: "/", title: "31 days to tomorrow", description },
-  twitter: { card: "summary", title: "31 days to tomorrow", description }
+  twitter: { card: "summary_large_image", title: "31 days to tomorrow", description }
 };
 
 export const viewport = {
